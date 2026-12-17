@@ -351,3 +351,59 @@ test("画图成功后图片放得进 Loon / Stash / Shadowrocket 的存储（超
 		}
 	}
 });
+
+test("Shadowrocket：重现 CFNetwork 310，仅提示代理故障，不改线路或改成离线回答", async () => {
+	const rocket = createShadowrocket();
+	saveSettings(rocket, {Provider:"deepseek", DeepSeekKey:"mock", VoiceStyle:"friendly", ReplyLength:"brief", MemoryMinutes:"15", WebSearch:"1"});
+	const seen = [];
+	rocket.globals.$httpClient.post = (req, cb) => {
+		seen.push(req);
+		cb("未能完成操作。(kCFErrorDomainCFNetwork错误310。)");
+	};
+	const out = await run(rocket, "SiriLLM.request.js", {body:ask});
+	assert.equal(seen.length,1);
+	assert.equal(JSON.parse(seen[0].body).stream,false);
+	assert.ok(seen[0].timeout > 5);
+	assert.match(joinDeltas(parseFrames(out.response.body)).json.content,/HTTPS 代理连接失败.*310.*标准联网/);
+	const last = JSON.parse(rocket.store.get("SiriLLM")).last;
+	assert.equal(last.ok,false);
+	assert.equal(last.searchMode,"standard");
+	assert.match(last.error,/关闭联网搜索/);
+});
+
+test("Shadowrocket：DeepSeek 流式联网解析保活、工具事件、末帧引用和 Token，截断不显示部分回答", async () => {
+	const rocket = createShadowrocket();
+	const args = {Provider:"deepseek",DeepSeekKey:"mock",WebSearch:"1",DeepSeekStream:"1"};
+	saveSettings(rocket,args);
+	const seen = [];
+	rocket.globals.$httpClient.post = (req,cb) => {
+		seen.push(JSON.parse(req.body));
+		const event = obj => "data: "+JSON.stringify(obj)+"\r\n\r\n";
+		const stream = ": keep-alive\r\n\r\n" +
+			event({choices:[{delta:{},server_tool_event:{type:"call_started"}}]}) +
+			event({choices:[{delta:{content:"测试"}}]}) +
+			event({choices:[{finish_reason:"stop",delta:{content:"来源",annotations:[{type:"url_citation",url_citation:{url:"https://example.com/",title:"示例"}}]}}]}) +
+			event({choices:[],usage:{total_tokens:130,prompt_tokens:120,completion_tokens:10}});
+		cb(null,{status:200,headers:{"Content-Type":"text/event-stream"}},stream+(seen.length===1?"data: [DONE]\r\n\r\n":""));
+	};
+	const first = await run(rocket,"SiriLLM.request.js",{body:ask});
+	assert.equal(seen[0].stream,true);
+	assert.deepEqual(seen[0].stream_options,{include_usage:true});
+	assert.equal(joinDeltas(parseFrames(first.response.body)).json.content,"测试来源");
+	assert.match(first.response.body,/example.com/);
+	const last = JSON.parse(rocket.store.get("SiriLLM")).last;
+	assert.deepEqual([last.searchMode,last.sources,last.tokens,last.usage.output],["stream",1,130,10]);
+	const broken = await run(rocket,"SiriLLM.request.js",{body:ask});
+	assert.match(joinDeltas(parseFrames(broken.response.body)).json.content,/联网响应中断/);
+	assert.equal(JSON.parse(rocket.store.get("SiriLLM")).last.ok,false);
+	saveSettings(rocket,{...args,WebSearch:"0"});
+	rocket.globals.$httpClient.post = (req,cb) => {
+		seen.push(JSON.parse(req.body));
+		cb(null,{status:200,headers:{}},JSON.stringify(openaiReply("普通回答")));
+	};
+	await run(rocket,"SiriLLM.request.js",{body:ask});
+	assert.equal(seen.length,3);
+	assert.equal(seen[2].stream,false);
+	assert.equal(seen[2].stream_options,undefined);
+	assert.equal(seen[2].tools,undefined);
+});

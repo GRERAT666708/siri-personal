@@ -81,7 +81,7 @@ async function askModel(cfg, input, tools, left) {
 		try {
 			return await callModel(cfg, input, { ...step, timeout: left() });
 		} catch (error) {
-			if (index === steps.length - 1 || !toolsRejected(error) || left() < MIN_SECONDS) throw error;
+			if (cfg.searchStream || index === steps.length - 1 || !toolsRejected(error) || left() < MIN_SECONDS) throw error;
 			log.warn(steps[index + 1].tools ? "上游不接受联网搜索工具，这次不联网（画图照常）" : "模型或中转不支持工具调用，改用普通对话（不能画图，也不能联网搜索）");
 		}
 	}
@@ -240,7 +240,11 @@ export async function run() {
 		const started = Date.now();
 		const outcome = cfg.ok ? await (mode === "compose" ? compose : feature === "vision" ? see : converse)(cfg, messages, started) : { ok: false, kind: "text", text: lines("还没配置好", `原因：${cfg.error}`, `处理：${FIX_HINT}`), error: cfg.error };
 		const ms = Date.now() - started;
-		if (!privateMode) recordRequest({ ...(outcome.usage && { usage:outcome.usage }), ...(request.route && { route: request.route }), ...(outcome.tokens != null && { tokens: outcome.tokens }), ok: outcome.ok, kind: outcome.kind, feature, provider: cfg.provider, label: cfg.label, model: cfg.model, ms, chars: outcome.text.length, error: outcome.error });
+		if (!privateMode) recordRequest({
+			...(cfg.provider === "deepseek" && cfg.serverTools && feature === "chat" && {
+				searchMode: cfg.searchStream ? "stream" : "standard", sources:outcome.annotations?.length ?? 0,
+			}),
+			...(outcome.usage && { usage:outcome.usage }), ...(request.route && { route: request.route }), ...(outcome.tokens != null && { tokens: outcome.tokens }), ok: outcome.ok, kind: outcome.kind, feature, provider: cfg.provider, label: cfg.label, model: cfg.model, ms, chars: outcome.text.length, error: outcome.error });
 		log.info(`${outcome.kind === "image" ? "绘图" : ACTION[feature]} ${cfg.label ?? "-"} ${cfg.model ?? "-"} ${outcome.ok ? "成功" : `失败：${outcome.error}`} · ${ms} 毫秒 · ${outcome.text.length} 字`);
 
 		if (outcome.ok && ttl > 0) {

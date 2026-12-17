@@ -224,6 +224,7 @@ export function resolveConfig(args) {
 	return {
 		...base,
 		...(search && { serverTools: search.tools }),
+		...(search && name === "deepseek" && text("DeepSeekStream") === "1" && { searchStream:true }),
 		maxTokens: maxTokens > 0 ? maxTokens : undefined,
 		timeout: Math.min(TIMEOUT.max, Math.max(TIMEOUT.min, Number.parseInt(text("Timeout"), 10) || TIMEOUT.default)),
 		policy: text("Policy") || undefined,

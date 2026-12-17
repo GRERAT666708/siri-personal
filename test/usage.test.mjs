@@ -67,3 +67,16 @@ test("面板偏好支持保存、切换隐私和周期，不展示已移除的�
 	assert.deepEqual(readSettings(),{PrivateMode:"1",VoiceStyle:"expert",ReplyLength:"brief",MemoryMinutes:"15",WebSearch:"1"});
 	assert.equal(panel.pill().text,"隐私模式");
 });
+
+test("DeepSeek 兼容开关默认关闭，未保存的测试可放弃且不更改配置",async()=>{
+	const panel=await openPanel({args:{Provider:"deepseek"}});
+	panel.go("模型");
+	assert.equal(panel.switchOf("流式兼容"),undefined);
+	panel.toggle("联网搜索");
+	assert.equal(panel.switchOf("流式兼容").getAttribute("aria-checked"),"false");
+	panel.switchOf("流式兼容").click();
+	assert.equal(panel.switchOf("流式兼容").getAttribute("aria-checked"),"true");
+	panel.button("放弃").click();
+	assert.equal(panel.switchOf("流式兼容"),undefined);
+	assert.deepEqual(readSettings(),{});
+});

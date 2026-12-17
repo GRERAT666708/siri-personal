@@ -420,6 +420,7 @@ export function client(boot) {
 				})),
 				privacy ? staticRow("上下文记忆","隐私模式下暂停") : style("上下文记忆","MemoryMinutes",[["0","关闭"],["5","5 分钟"],["15","15 分钟"],["60","1 小时"]]),
 				...(cap ? [toggle("联网搜索","WebSearch",cap.hint + (cap.exclusive ? "，开启后暂停绘图" : ""))] : []),
+				...(searchOn() && provider().id === "deepseek" ? [toggle("流式兼容","DeepSeekStream","仅改变联网响应的接收方式，不改变代理线路")] : []),
 				toggle("隐私模式","PrivateMode","暂停本地会话、用量记录和对话绘图"),
 			]),
 			privacy ? foot("不读取旧会话，也不清除已有记录。请求仍会发送给模型服务商，系统和服务商可能留存数据。") : null);
@@ -500,6 +501,7 @@ export function client(boot) {
 				!entry.pass && h("details",{class:"request-detail"},
 					h("summary",{},entry.tokens != null ? comma(entry.tokens)+" Token · 详情" : "请求详情"),
 					h("p",{},entry.label || entry.model || "未标明服务商"),
+					entry.searchMode && h("p",{}, (entry.searchMode === "stream" ? "流式联网" : "标准联网") + SEP + (entry.sources ? entry.sources + " 条引用" : "未返回来源")),
 					h("p",{},entry.usage ? "输入 "+comma(entry.usage.input)+" · 输出 "+comma(entry.usage.output) : "没有输入与输出明细"),
 					entry.usage?.hit != null && h("p",{},"缓存命中 "+comma(entry.usage.hit)),
 					h("p",{},money(entry.cost)))),
@@ -733,10 +735,14 @@ export function client(boot) {
 					renderPage();
 				}),
 			),
+			on && provider().id === "deepseek" ? row(grow(label("流式兼容"),h("p",{class:"hint"},"实验选项。先测试带来源的问题，成功后再保存。")),switchControl(val("DeepSeekStream") === "1","流式兼容",next => {
+				edit("DeepSeekStream",next ? "1" : "0");
+				renderOne("search");
+			})) : null,
 			h(
 				"div",
 				{ class: "explain" },
-				h("p", { class: "summary" }, "回答前先上网搜索，回答里附上来源卡片。"),
+				h("p", { class: "summary" }, "模型按需搜索。有引用时会附上来源卡片。"),
 				h("p", { class: "state" + (on ? " active" : "") }, cap.exclusive ? "打开：这时 Siri 不能画图。" : "打开：可与画图同时使用。"),
 				h("p", { class: "state" + (on ? "" : " active") }, "关闭：只用模型自己的知识回答。"),
 			),

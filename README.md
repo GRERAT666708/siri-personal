@@ -2,9 +2,17 @@
 
 用于 Shadowrocket 的 Siri 大模型控制面板，基于 [SirilLM/siri-llm 1.7.0](https://github.com/SirilLM/siri-llm/tree/23b18610cf9debde62db45addc9675fd23b4b366) 修改。保留上游的会话、模型配置和画图能力，移除账号名改写脚本。v2.1 已移除无效的账号名设置。
 
-## 从 v2.0 更新至 v2.1.0
+## 更新至 v2.1.1
 
-小火箭「配置 → 模块 → 更新模块」，确认只开一个 Siri Personal，重连后从「设置 → 千问 → 反馈与申诉」重新进入。顶部应显示 Siri Personal v2.1.0。沿用原来的订阅、密钥和证书。若仍显示旧版，请稍后重试或使用[固定版本](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.1.0/Siri-Personal.sgmodule)。[回退 v2.0.0](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.0.0/Siri-Personal.sgmodule) 时旧脚本不会执行隐私模式，请谨慎操作。
+小火箭「配置 → 模块 → 更新模块」，确认只开一个 Siri Personal，重连后从「设置 → 千问 → 反馈与申诉」重新进入。顶部应显示 Siri Personal v2.1.1。沿用原来的订阅、密钥和证书。若仍显示旧版，请稍后重试或使用[固定版本](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.1.1/Siri-Personal.sgmodule)。[回退 v2.1.0](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.1.0/Siri-Personal.sgmodule) · [回退 v2.0.0](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.0.0/Siri-Personal.sgmodule) 时旧脚本不会执行隐私模式，请谨慎操作。
+
+### 排查联网搜索
+
+普通问答正常时可以继续保持联网关闭。若需测试，在「模型」页临时打开「联网搜索 → 流式兼容」，先不保存。在测试连接里输入「请搜索 DeepSeek 最新官方更新并给出来源」。核对是否有来源再保存，失败时点「放弃」即可保留原设置。真实搜索可能产生 API 费用。
+
+实验选项默认关闭，只影响 DeepSeek Flash 联网请求。脚本收齐 [DeepSeek 流式响应](https://api-docs.deepseek.com/zh-cn/guides/web_tools/) 后再交给 Siri。新增对保活注释、来源卡片、用量和中断的处理，兼容模式下工具被拒绝时不去掉联网工具重试。最近请求中的“流式联网”和“标准联网”表示请求模式，模型自行判断是否实际搜索。
+
+[CFNetwork 310](https://developer.apple.com/documentation/cfnetwork/cfnetworkerrors/cferrorhttpsproxyconnectionfailure) 表示 HTTPS 代理连接失败。流式兼容不会更改路由，也无法保证解决代理故障。重复出现时请检查小火箭连接记录中 api.deepseek.com 的分流与节点，保持原有证书和解密范围。
 
 ### 概览
 

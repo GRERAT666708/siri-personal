@@ -145,7 +145,8 @@ RULES.VisionPrompt = raw => {
 // 接管项的开关，和联网搜索的开关
 for (const { arg } of FEATURES) RULES[arg] = toggle;
 RULES.WebSearch = toggle;
-export const PERSONAL_DEFAULTS = {PrivateMode:"0", MemoryMinutes:"60", VoiceStyle:"default", ReplyLength:"auto"};
+export const PERSONAL_DEFAULTS = {DeepSeekStream:"0", PrivateMode:"0", MemoryMinutes:"60", VoiceStyle:"default", ReplyLength:"auto"};
+RULES.DeepSeekStream = toggle;
 RULES.PrivateMode = toggle;
 for (const [name, options] of Object.entries({
 	MemoryMinutes:["0","5","15","60"], VoiceStyle:["default","friendly","coach","expert"], ReplyLength:["auto","brief","full"]

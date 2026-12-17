@@ -185,7 +185,7 @@ function setTools(body, tools, serverTools, shape) {
 }
 
 /**
- * 按配置构造发给模型的请求（非流式：Surge 脚本只能等完整结果再一次性返回给 Siri）。
+ * 按配置构造请求。流式兼容仅用于 DeepSeek 的联网请求，收到完整结果后再返回给 Siri。
  * 接口格式有四种：openai（/chat/completions）、responses（/responses）、anthropic（/messages）、azure（Azure OpenAI 的部署地址）。
  * 自定义服务商里填的「额外请求头」「额外请求体参数」最后合并进去，同名的以用户填的为准。
  * @param {object} cfg resolveConfig 的成功结果
@@ -221,6 +221,11 @@ export function buildRequest(cfg, system, messages, { maxTokens = cfg.maxTokens,
 	};
 	// 不默认限制长度：GPT-5 / o 系列等推理模型不接受 max_tokens，且会把额度花在思考上
 	if (maxTokens) body[cfg.maxTokensField ?? "max_tokens"] = maxTokens;
+	if (cfg.searchStream && cfg.provider === "deepseek" && serverTools?.length) {
+		headers.Accept = "text/event-stream";
+		body.stream = true;
+		body.stream_options = { include_usage:true };
+	}
 	setTools(body, tools, serverTools, t => ({ type: "function", function: { name: t.name, description: t.description, parameters: t.parameters } }));
 	return finish(cfg.format === "azure" ? azureEndpoint(cfg, "/chat/completions") : endpoint(cfg.baseURL, "/chat/completions"), body);
 }
@@ -382,12 +387,13 @@ function extractReply(json) {
  * @param {number} status HTTP 状态码
  * @param {string} body 响应体文本
  * @param {string} [contentType] 响应的 Content-Type（只用在「内容是空的」的报错里）
+ * @param {boolean} [expectStream] 兼容模式下检查流式响应是否正常结束并提取用量
  * @returns {{text:string,toolCalls:{name:string,arguments:object}[],annotations?:object[]}} 回答文本、工具调用和网址引用
  * @throws {UpstreamError} 状态码不是 2xx、内容不是 JSON、或上游返回了错误信息时
  */
-export function parseResponse(status, body, contentType) {
+export function parseResponse(status, body, contentType, expectStream = false) {
 	if (status < 200 || status >= 300) throw new UpstreamError(`上游返回 ${status}：${errorMessage(body)}`, status);
-	const reply = parseReplyBody(body, status, contentType);
+	const reply = parseReplyBody(body, status, contentType, expectStream);
 	return { ...reply, text: stripThinking(reply.text) };
 }
 
@@ -398,22 +404,32 @@ export function parseResponse(status, body, contentType) {
  * @param {string} [contentType] 响应的 Content-Type
  * @returns {{text:string,toolCalls:{name:string,arguments:object}[],annotations?:object[]}} 回答文本、工具调用和网址引用
  */
-function parseReplyBody(body, status, contentType) {
-	if (/^\s*(data|event):/.test(body)) {
+function parseReplyBody(body, status, contentType, expectStream) {
+	// DeepSeek 等待时可能先发 : keep-alive，再发工具事件、文本、引用和用量。
+	if (/^\s*(?:data:|event:|:)/.test(body)) {
 		const annotations = [];
 		const seen = new Set();
-		const text = body
-			.split(/\r?\n\r?\n/)
-			.flatMap(block => block.split(/\r?\n/).filter(line => line.startsWith("data:")))
-			.map(line => line.slice(5).trim())
-			.filter(data => data && data !== "[DONE]")
-			.map(data => {
-				const chunk = JSON.parse(data);
-				extractAnnotations(chunk, annotations, seen);
-				return extractAnswer(chunk).text;
-			})
-			.join("");
-		return { text, toolCalls: [], ...(annotations.length > 0 && { annotations }) };
+		const parts = [];
+		let usage = {};
+		let done = false;
+		for (const line of body.split(/\r?\n/)) {
+			if (!line.trimStart().startsWith("data:")) continue;
+			const data = line.trimStart().slice(5).trim();
+			if (!data) continue;
+			if (data === "[DONE]") {
+				done = true;
+				if (expectStream) break;
+				continue;
+			}
+			let chunk;
+			try { chunk = JSON.parse(data); }
+			catch { throw new UpstreamError("流式响应不完整或格式异常，请重试。"); }
+			extractAnnotations(chunk, annotations, seen);
+			parts.push(extractAnswer(chunk).text);
+			if (expectStream && chunk.usage) usage = readUsage(chunk.usage);
+		}
+		if (expectStream && !done) throw new UpstreamError("联网响应中断，未收到结束标记。请检查网络或关闭流式兼容。");
+		return { text: parts.join(""), toolCalls: [], ...usage, ...(annotations.length > 0 && { annotations }) };
 	}
 	let json;
 	try {
@@ -455,7 +471,14 @@ export async function callModel(cfg, messages, { maxTokens, timeout = cfg.timeou
 	try {
 		response = await fetchWithRetry({ url: request.url, method: "POST", headers: request.headers, body: request.body, timeout, ...(cfg.policy && { policy: cfg.policy }) });
 	} catch (error) {
-		throw new UpstreamError(`连不上模型服务：${failureText(error)}`);
+		const detail = failureText(error);
+		const proxyError = /(?:kCFErrorDomainCFNetwork|CFNetwork)\D{0,35}\b310\b/i.test(detail) ||
+			(/CFNetwork/i.test(String(error?.domain)) && Number(error?.code) === 310);
+		if (proxyError) {
+			const mode = serverTools?.length ? (cfg.searchStream ? "流式联网" : "标准联网") : "普通请求";
+			throw new UpstreamError(`HTTPS 代理连接失败（CFNetwork 310，${mode}）。请检查小火箭的分流和节点。${serverTools?.length ? "可先关闭联网搜索恢复普通问答。" : ""}`);
+		}
+		throw new UpstreamError(`连不上模型服务：${detail}`);
 	}
-	return parseResponse(response.status, typeof response.body === "string" ? response.body : "", headerOf(response.headers, "content-type"));
+	return parseResponse(response.status, typeof response.body === "string" ? response.body : "", headerOf(response.headers, "content-type"), Boolean(cfg.searchStream && serverTools?.length));
 }
