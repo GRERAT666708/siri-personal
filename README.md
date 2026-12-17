@@ -6,7 +6,9 @@
 
 在小火箭「配置 → 模块 → ＋」里添加下方模块地址。请使用已支持系统千问入口的设备，Shadowrocket 至少 2.2.78。仅使用自己信任的模块及证书。
 
-<!-- subscription -->
+```text
+https://raw.githubusercontent.com/GRERAT666708/siri-personal/main/Siri-Personal.sgmodule
+```
 
 1. 记下旧配置，停用旧版 Siri 大模型模块并保留它。新旧模块不要同时启用。
 2. 添加并启用 Siri Personal，沿用已经正常工作的 HTTPS 解密和本机证书。不要为升级重复安装证书。首次使用请先核对下方域名以及其他模块的解密规则。
