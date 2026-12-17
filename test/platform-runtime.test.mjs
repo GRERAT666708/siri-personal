@@ -407,3 +407,46 @@ test("Shadowrocket：DeepSeek 流式联网解析保活、工具事件、末帧�
 	assert.equal(seen[2].stream_options,undefined);
 	assert.equal(seen[2].tools,undefined);
 });
+
+test("Shadowrocket：语音记忆不调用模型，不写会话，按需读取，隐私模式隔离",async()=>{
+	const env=createShadowrocket();
+	const settings={Provider:"deepseek",DeepSeekKey:"mock",LongMemory:"1",SmartSearch:"1",WebSearch:"1",Spoken:"1"};
+	saveSettings(env,settings);
+	const sent=[];
+	env.globals.$httpClient.post=(req,cb)=>{
+		sent.push(JSON.parse(req.body));
+		cb(null,{status:200,headers:{}},JSON.stringify(openaiReply("**测试**")));
+	};
+	const say=async text=>joinDeltas(parseFrames((await run(env,"SiriLLM.request.js",{body:JSON.stringify(siriBody([{type:"text",text}]))})).response.body)).json.content;
+	assert.match(await say("记住，我的手机是苹果手机"),/已存/);
+	assert.equal(sent.length,0);
+	assert.equal(env.store.has("SiriLLMSessions"),false);
+	assert.equal(await say("我的手机是什么"),"测试");
+	assert.match(JSON.stringify(sent[0]),/苹果手机/);
+	assert.equal(sent[0].tools,undefined);
+	assert.equal(JSON.parse(env.store.get("SiriLLM")).last.searchMode,"skip");
+	await say("最新新闻");
+	assert.ok(sent[1].tools.length);
+	assert.doesNotMatch(JSON.stringify(sent[1]),/苹果手机/);
+	saveSettings(env,{...settings,PrivateMode:"1"});
+	assert.match(await say("记住，颜色是蓝色"),/不保存/);
+	await say("我的手机是什么");
+	assert.doesNotMatch(JSON.stringify(sent[2]),/苹果手机/);
+	assert.deepEqual(JSON.parse(env.store.get("SiriPersonalMemory1")),["手机：苹果手机"]);
+});
+test("Shadowrocket：允许重试后 310 只降级一次，提示未联网",async()=>{
+	const env=createShadowrocket();
+	saveSettings(env,{Provider:"deepseek",DeepSeekKey:"mock",WebSearch:"1",DeepSeekStream:"1",SearchFallback:"1"});
+	const seen=[];
+	env.globals.$httpClient.post=(req,cb)=>{
+		seen.push(JSON.parse(req.body));
+		if(seen.length===1) return cb("kCFErrorDomainCFNetwork错误310");
+		cb(null,{status:200,headers:{}},JSON.stringify(openaiReply("普通回答")));
+	};
+	const out=await run(env,"SiriLLM.request.js",{body:ask});
+	assert.match(joinDeltas(parseFrames(out.response.body)).json.content,/未联网核实.*\n普通回答/);
+	assert.equal(seen.length,2);
+	assert.equal(seen[1].tools,undefined);
+	assert.equal(seen[1].stream,false);
+	assert.equal(JSON.parse(env.store.get("SiriLLM")).last.retry,"CFNetwork 310");
+});

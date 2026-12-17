@@ -409,6 +409,7 @@ export function client(boot) {
 		const toggle = (title, name, hint) => row(grow(label(title), hint && h("p",{class:"hint"},hint)),
 			switchControl(val(name) === "1", title, next => {
 				edit(name, next ? "1" : "0");
+				if (name === "PrivateMode") { notes = null; renderOne("memory"); }
 				renderOne("personal");
 			}));
 		return card({title:"对话偏好", hint:"保存后生效，保留原有提示词"},
@@ -421,7 +422,13 @@ export function client(boot) {
 				privacy ? staticRow("上下文记忆","隐私模式下暂停") : style("上下文记忆","MemoryMinutes",[["0","关闭"],["5","5 分钟"],["15","15 分钟"],["60","1 小时"]]),
 				...(cap ? [toggle("联网搜索","WebSearch",cap.hint + (cap.exclusive ? "，开启后暂停绘图" : ""))] : []),
 				...(searchOn() && provider().id === "deepseek" ? [toggle("流式兼容","DeepSeekStream","仅改变联网响应的接收方式，不改变代理线路")] : []),
-				toggle("隐私模式","PrivateMode","暂停本地会话、用量记录和对话绘图"),
+				...(searchOn() && provider().id === "deepseek" ? [
+					toggle("智能联网","SmartSearch","仅时效词或明确搜索时提供联网工具，追问请带上“搜索”"),
+					toggle("联网失败重试","SearchFallback","网络中断或工具被拒时尝试普通回答，可能额外计费")
+				] : []),
+				toggle("语音优化","Spoken","优先使用短句，简化常见排版符号"),
+				toggle("长期记忆","LongMemory","在提示词页管理。匹配的内容会发给当前模型。"),
+				toggle("隐私模式","PrivateMode","暂停长期记忆、本地会话、用量记录和对话绘图"),
 			]),
 			privacy ? foot("不读取旧会话，也不清除已有记录。请求仍会发送给模型服务商，系统和服务商可能留存数据。") : null);
 	};
@@ -501,7 +508,9 @@ export function client(boot) {
 				!entry.pass && h("details",{class:"request-detail"},
 					h("summary",{},entry.tokens != null ? comma(entry.tokens)+" Token · 详情" : "请求详情"),
 					h("p",{},entry.label || entry.model || "未标明服务商"),
-					entry.searchMode && h("p",{}, (entry.searchMode === "stream" ? "流式联网" : "标准联网") + SEP + (entry.sources ? entry.sources + " 条引用" : "未返回来源")),
+					entry.memoryError && h("p",{},"本次未能读取长期记忆"),
+					entry.retry && h("p",{},entry.retry + " · 已尝试普通回答"),
+					entry.searchMode === "skip" ? h("p",{},"智能联网 · 未启用搜索工具") : entry.searchMode && h("p",{}, (entry.searchMode === "stream" ? "流式联网" : "标准联网") + SEP + (entry.sources ? entry.sources + " 条引用" : "未返回来源")),
 					h("p",{},entry.usage ? "输入 "+comma(entry.usage.input)+" · 输出 "+comma(entry.usage.output) : "没有输入与输出明细"),
 					entry.usage?.hit != null && h("p",{},"缓存命中 "+comma(entry.usage.hit)),
 					h("p",{},money(entry.cost)))),
@@ -904,15 +913,39 @@ export function client(boot) {
 	// ---------- 应用壳：页面、头部、导航 ----------
 
 	/** 页面 → 里面的卡片（id 就是 renderOne 用的名字） */
+	let notes = null;
+	async function manageNotes(write) {
+		const current = notes;
+		if (write && !await ask("保存记忆","用编辑后的内容替换本地条目？删除的条目无法恢复。",{confirm:"保存"})) return;
+		const result = await api("memory",write ? {before:current.text,text:current.edit} : {});
+		if (!result.ok) return toast(result.error,"bad");
+		if (!view || val("PrivateMode") === "1") return;
+		notes = {...result,edit:result.text};
+		renderOne("memory");
+		if (write) toast("记忆已保存");
+	}
+	const memoryCard = () => {
+		if (val("PrivateMode") === "1" || saved("PrivateMode") === "1") {
+			notes = null;
+			return card({title:"长期记忆",hint:"隐私模式下暂停"});
+		}
+		return card({title:"长期记忆",hint:saved("LongMemory") === "1" ? "已开启 · 最多发送三条匹配记忆" : "已暂停 · 在概览开启并保存"},
+			foot("仅存小火箭本地，未单独加密。不要填写敏感信息。清除应用数据可能丢失。"),
+			notes ? list([
+				areaRow({title:notes.count+" / 32 条 · 已存 "+notes.bytes+" / 8192 字节",rows:5,value:notes.edit,placeholder:"手机：使用苹果手机",
+					hint:"每行一个关键词和内容，用冒号分隔。通用表示每次都带上。删行后保存即可删除。",oninput:e=>{ notes.edit=e.target.value; }}),
+				actionRow(linkButton("关闭并放弃",()=>{notes=null;renderOne("memory");}),linkButton("保存记忆",()=>manageNotes(true)))
+			]) : actionRow(linkButton("管理本地记忆",()=>manageNotes(false))));
+	};
 	const PAGES = [
 		{ id: "overview", label: "概览", glyph: "home", cards: ["hero", "activity", "personal", "lab", "history", "stats", "takeover"] },
 		{ id: "models", label: "模型", glyph: "cpu", cards: ["model", "search", "test", "image"] },
-		{ id: "prompts", label: "提示词", glyph: "text", cards: ["prompt:SystemPrompt", "prompt:ComposePrompt", "prompt:VisionPrompt"] },
+		{ id: "prompts", label: "提示词", glyph: "text", cards: ["memory", "prompt:SystemPrompt", "prompt:ComposePrompt", "prompt:VisionPrompt"] },
 		{ id: "features", label: "接管", glyph: "toggle", cards: ["intro", "feature:vision", "feature:compose", "feature:chat"] },
 		{ id: "settings", label: "设置", glyph: "sliders", cards: ["look", "general", "maintenance", "about"] },
 	];
 
-	const BUILDERS = { hero: heroCard, personal:personalCard, activity:activityCard, lab: labCard, stats: statsCard, takeover: takeoverCard, history: historyCard, model: modelCard, search: searchCard, test: testCard, image: imageCard, intro: introCard, look: lookCard, general: generalCard, maintenance: maintenanceCard, about: aboutCard };
+	const BUILDERS = { memory:memoryCard, hero: heroCard, personal:personalCard, activity:activityCard, lab: labCard, stats: statsCard, takeover: takeoverCard, history: historyCard, model: modelCard, search: searchCard, test: testCard, image: imageCard, intro: introCard, look: lookCard, general: generalCard, maintenance: maintenanceCard, about: aboutCard };
 
 	/** 按 id 生成一张卡片 */
 	const build = id => {

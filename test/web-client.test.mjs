@@ -593,7 +593,7 @@ test("测试绘图：交出草稿和描述，显示图片（data 地址）、格
 test("提示词：三份提示词折叠着，只显示「使用内置」还是「自定义」；点开才看到内容；点标题或按回车 / 空格展开收起", async () => {
 	const panel = await openPanel({ args: { ...GROK, ComposePrompt: "模块里的创作提示词" } });
 	panel.go("提示词");
-	assert.deepEqual(panel.titles(), ["Siri 对话提示词", "写作工具提示词", "视觉智能提示词"]);
+	assert.deepEqual(panel.titles(), ["长期记忆", "Siri 对话提示词", "写作工具提示词", "视觉智能提示词"]);
 	const summary = title => [panel.section(title).querySelector(".hint").textContent, panel.section(title).querySelector(".badge").textContent, panel.section(title).querySelector(".card-head").getAttribute("aria-expanded")];
 	assert.deepEqual(summary("Siri 对话提示词"), ["使用内置", "内置", "false"]);
 	assert.deepEqual(summary("写作工具提示词"), ["自定义 · 9 字", "自定义", "false"], "模块参数里填了，就是自定义");
@@ -1009,4 +1009,21 @@ test("等数据回来之前先显示「正在载入」，不是一片空白", as
 	runClient(client, { token: "abc123", document, fetch: () => new Promise(() => {}) });
 	assert.equal(document.containers.app.querySelector("h1").textContent, "正在载入");
 	assert.match(document.containers.app.textContent, /稍等一下/);
+});
+
+test("记忆面板主动读取、确认保存、关闭和重新打开",async()=>{
+	const panel=await openPanel({args:GROK});
+	panel.go("提示词");
+	assert.ok(!panel.calls.some(c=>c.action==="memory"));
+	const click=async text=>{panel.cardButton("长期记忆",text).click();await panel.settle();};
+	const field=()=>panel.section("长期记忆").querySelector("textarea");
+	await click("管理本地记忆");
+	panel.type(field(),"颜色：蓝色");
+	panel.cardButton("长期记忆","保存记忆").click();
+	panel.answer("保存");
+	await panel.settle();
+	await click("关闭并放弃");
+	assert.equal(field(),null);
+	await click("管理本地记忆");
+	assert.equal(field().value,"颜色：蓝色");
 });

@@ -123,6 +123,7 @@ export const describeEntry = entry => ({
 	when: stamp(entry.t),
 	...(entry.usage && { usage: entry.usage }),
 	...(entry.cost && { cost: entry.cost }),
+	...(entry.retry && {retry:entry.retry}), ...(entry.memoryError && {memoryError:true}),
 	...(entry.searchMode && { searchMode:entry.searchMode, sources:entry.sources ?? 0 }),
 	...(entry.route && { route: entry.route }),
 	...(Number.isSafeInteger(entry.tokens) && { tokens: entry.tokens }),

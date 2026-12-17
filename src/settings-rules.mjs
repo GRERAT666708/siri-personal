@@ -145,9 +145,10 @@ RULES.VisionPrompt = raw => {
 // 接管项的开关，和联网搜索的开关
 for (const { arg } of FEATURES) RULES[arg] = toggle;
 RULES.WebSearch = toggle;
-export const PERSONAL_DEFAULTS = {DeepSeekStream:"0", PrivateMode:"0", MemoryMinutes:"60", VoiceStyle:"default", ReplyLength:"auto"};
+export const PERSONAL_DEFAULTS = {LongMemory:"0", SmartSearch:"0", SearchFallback:"0", Spoken:"0", DeepSeekStream:"0", PrivateMode:"0", MemoryMinutes:"60", VoiceStyle:"default", ReplyLength:"auto"};
 RULES.DeepSeekStream = toggle;
 RULES.PrivateMode = toggle;
+for (const key of ["LongMemory","SmartSearch","SearchFallback","Spoken"]) RULES[key] = toggle;
 for (const [name, options] of Object.entries({
 	MemoryMinutes:["0","5","15","60"], VoiceStyle:["default","friendly","coach","expert"], ReplyLength:["auto","brief","full"]
 })) RULES[name] = raw => options.includes(raw.trim()) ? ok(raw.trim()) : fail("不支持的对话选项");

@@ -1,3 +1,4 @@
+import { readNotes, saveNotes } from "./memory.mjs";
 import { describeAccount } from "./account.mjs";
 import { summarizeDays } from "./usage.mjs";
 import { ARGUMENTS } from "./arguments.mjs";
@@ -278,6 +279,14 @@ async function balance() {
 }
 
 const ACTIONS = {
+	memory: body => {
+		if (loadArgs().PrivateMode === "1") throw new ApiError("隐私模式下暂停管理记忆");
+		try {
+			return {ok:true, ...(Object.hasOwn(body,"text") ? saveNotes(body.before,body.text) : readNotes())};
+		} catch (error) {
+			throw new ApiError(error.message);
+		}
+	},
 	state: () => buildView(),
 	save,
 	test,
