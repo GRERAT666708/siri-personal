@@ -2,9 +2,19 @@
 
 用于 Shadowrocket 的 Siri 大模型控制面板，基于 [SirilLM/siri-llm 1.7.0](https://github.com/SirilLM/siri-llm/tree/23b18610cf9debde62db45addc9675fd23b4b366) 修改。保留上游的会话、模型配置和画图能力，移除账号名改写脚本。v2.1 已移除无效的账号名设置。
 
-## 更新至 v2.2.0
+## 更新至 v2.2.1
 
-小火箭「配置 → 模块 → 更新模块」，确认只开一个 Siri Personal，重连后从「设置 → 千问 → 反馈与申诉」重新进入。顶部应显示 Siri Personal v2.2.0。沿用原来的订阅、密钥和证书。若仍显示旧版，请稍后重试或使用[固定版本](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.2.0/Siri-Personal.sgmodule)。[回退 v2.1.1](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.1.1/Siri-Personal.sgmodule) · [回退 v2.1.0](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.1.0/Siri-Personal.sgmodule) · [回退 v2.0.0](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.0.0/Siri-Personal.sgmodule) 时旧脚本不会执行隐私模式，请谨慎操作。
+小火箭「配置 → 模块 → 更新模块」，确认只开一个 Siri Personal，重连后从「设置 → 千问 → 反馈与申诉」重新进入。顶部应显示 Siri Personal v2.2.1。沿用原来的订阅、密钥和证书。若仍显示旧版，请稍后重试或使用[固定版本](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.2.1/Siri-Personal.sgmodule)。[回退 v2.1.1](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.1.1/Siri-Personal.sgmodule) · [回退 v2.1.0](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.1.0/Siri-Personal.sgmodule) · [回退 v2.0.0](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.0.0/Siri-Personal.sgmodule) 时旧脚本不会执行隐私模式，请谨慎操作。
+
+### v2.2.1 语音记忆排查
+
+确认概览中已开启长期记忆、关闭隐私模式并保存。唤醒 Siri 说「问千问，记住我的手机是苹果手机」。在「提示词 → 长期记忆 → 管理本地记忆」点「刷新记忆」。只保留最后一次到达模块的 Siri 对话识别时间和结果，不在诊断里存原文。请在追问之前查看。
+
+- 时间未更新时，检查模块版本、Siri 对话接管和长期记忆开关。系统可能没有把这句话发给模块。
+- 显示普通对话时，换用「问千问，记住，手机是苹果手机」。写入成功或失败时会显示具体结果。口令在本地处理，不计入模型请求。
+- 可直接在编辑框写「手机：苹果手机」并保存记忆。已有同名条目请改原行。刷新不会丢弃未保存的编辑。
+
+[回退 v2.2.0](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.2.0/Siri-Personal.sgmodule)
 
 ### v2.2 用法
 

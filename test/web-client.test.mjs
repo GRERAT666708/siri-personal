@@ -1019,6 +1019,8 @@ test("记忆面板主动读取、确认保存、关闭和重新打开",async()=>
 	const field=()=>panel.section("长期记忆").querySelector("textarea");
 	await click("管理本地记忆");
 	panel.type(field(),"颜色：蓝色");
+	await click("刷新记忆");
+	assert.equal(field().value,"颜色：蓝色");
 	panel.cardButton("长期记忆","保存记忆").click();
 	panel.answer("保存");
 	await panel.settle();

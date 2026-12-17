@@ -36,3 +36,15 @@ test("智能联网尊重显式选择，语音优化保留代码块",()=>{
 	assert.equal(spoken("## **答案**"),"答案");
 	assert.equal(spoken("```**代码**```"),"```**代码**```");
 });
+
+test("手机型号支持口语别名，旧条目不迁移也能召回",()=>{
+	for (const text of ["Siri，记住我的手机型号是示例机","帮我记一下，我的手机是示例机","请帮我记住手机的型号是示例机"]) {
+		const store=fake();
+		assert.match(memoryCommand(text,true,store),/已存/);
+		assert.deepEqual(recallNotes("我的手机是什么型号",store),["手机：示例机"]);
+	}
+	const store=fake();
+	saveNotes("","手机型号：示例机",store);
+	assert.deepEqual(recallNotes("我的手机是什么型号",store),["手机型号：示例机"]);
+	assert.equal(memoryCommand("别记住手机是其他",true,store),null);
+});

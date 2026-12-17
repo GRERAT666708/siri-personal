@@ -916,10 +916,12 @@ export function client(boot) {
 	let notes = null;
 	async function manageNotes(write) {
 		const current = notes;
+		if (!write && current && current.edit !== current.text) return toast("请先保存或放弃编辑","bad");
 		if (write && !await ask("保存记忆","用编辑后的内容替换本地条目？删除的条目无法恢复。",{confirm:"保存"})) return;
 		const result = await api("memory",write ? {before:current.text,text:current.edit} : {});
 		if (!result.ok) return toast(result.error,"bad");
 		if (!view || val("PrivateMode") === "1") return;
+		if (notes !== current || (!write && current && current.edit !== current.text)) return;
 		notes = {...result,edit:result.text};
 		renderOne("memory");
 		if (write) toast("记忆已保存");
@@ -932,6 +934,7 @@ export function client(boot) {
 		return card({title:"长期记忆",hint:saved("LongMemory") === "1" ? "已开启 · 最多发送三条匹配记忆" : "已暂停 · 在概览开启并保存"},
 			foot("仅存小火箭本地，未单独加密。不要填写敏感信息。清除应用数据可能丢失。"),
 			notes ? list([
+				row(grow(label("最近一次 Siri 识别"),h("p",{class:"hint"},notes.last ? new Date(notes.last.at).toLocaleString()+SEP+notes.last.result : "尚无记录，请开启长期记忆后对 Siri 说“问千问，记住我的手机是苹果手机”")),linkButton("刷新记忆",()=>manageNotes(false))),
 				areaRow({title:notes.count+" / 32 条 · 已存 "+notes.bytes+" / 8192 字节",rows:5,value:notes.edit,placeholder:"手机：使用苹果手机",
 					hint:"每行一个关键词和内容，用冒号分隔。通用表示每次都带上。删行后保存即可删除。",oninput:e=>{ notes.edit=e.target.value; }}),
 				actionRow(linkButton("关闭并放弃",()=>{notes=null;renderOne("memory");}),linkButton("保存记忆",()=>manageNotes(true)))

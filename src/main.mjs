@@ -1,4 +1,4 @@
-import { memoryCommand, recallNotes } from "./memory.mjs";
+import { handleMemory, recallNotes } from "./memory.mjs";
 import { needsSearch, spoken } from "./strategy.mjs";
 import { secondsLeft } from "./budget.mjs";
 import { BLANK_REFINEMENTS, composeSystem, splitCompose } from "./compose.mjs";
@@ -12,7 +12,7 @@ import { notify } from "./notify.mjs";
 import { APP, FIX_HINT, PARAMS } from "./platform.mjs";
 import { recallConversation, rememberConversation } from "./session.mjs";
 import { loadArgs } from "./settings.mjs";
-import { IMAGE_GONE, SIRI_VISION_MODEL_ID, buildComposeBody, buildSiriBody, buildSiriImageBody, deriveSummary, describeShape, detectRequest, newSessionId, parseSiriRequest, sessionIdOf, speechRoute, stripImages, userText } from "./siri.mjs";
+import { IMAGE_GONE, SIRI_VISION_MODEL_ID, buildComposeBody, buildSiriBody, buildSiriImageBody, cleanSpeech, deriveSummary, describeShape, detectRequest, newSessionId, parseSiriRequest, sessionIdOf, speechRoute, stripImages, userText } from "./siri.mjs";
 import { recordPass, recordRequest } from "./state.mjs";
 import { noVisionText, visionSummary } from "./vision.mjs";
 
@@ -250,7 +250,9 @@ export async function run() {
 		if (feature === "chat") {
 			const query = userText(request.messages);
 			const memory = args.LongMemory === "1" && !privateMode;
-			const local = memoryCommand(query, privateMode && args.LongMemory === "1" ? "paused" : memory);
+			const last = request.messages.at(-1);
+			const spokenQuery = last?.role === "user" ? last.parts.filter(p => p.type === "text").map(p => p.text).join(" ").replace(/\s+/g," ").trim() : "";
+			const local = handleMemory(cleanSpeech(spokenQuery.replace(/^siri[,\uff0c\u3001:\uff1a\s]+/i,"")), privateMode && args.LongMemory === "1" ? "paused" : memory);
 			if (local) {
 				const body = buildSiriBody({text:local, summary:"长期记忆", continueUrl:cfg.site || FALLBACK_SITE, session});
 				return finish({response:{status:200,headers:SSE_HEADERS,body}});

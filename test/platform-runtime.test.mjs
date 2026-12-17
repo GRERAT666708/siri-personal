@@ -450,3 +450,31 @@ test("Shadowrocket：允许重试后 310 只降级一次，提示未联网",asyn
 	assert.equal(seen[1].stream,false);
 	assert.equal(JSON.parse(env.store.get("SiriLLM")).last.retry,"CFNetwork 310");
 });
+
+test("Shadowrocket：面板启用后，语音写入与面板读回共享存储，诊断不含原文",async()=>{
+	const rocket=createShadowrocket();
+	const origin = `https://${OAUTH_HOST}`;
+	const entry = await run(rocket,"SiriLLM.web.js",{url:origin+ENTRY_PATH,method:"GET"});
+	const token = new URL(entry.response.headers.Location).searchParams.get("t");
+	const post = async (action,body={})=>JSON.parse((await run(rocket,"SiriLLM.web.js",{
+		url:origin+PANEL_PATH+"api/"+action,headers:{"x-siri-token":token,"sec-fetch-site":"same-origin"},body:JSON.stringify(body)
+	})).response.body);
+	const saved=await post("save",{set:{LongMemory:"1",PrivateMode:"0"}});
+	assert.equal(saved.values.LongMemory,"1");
+	const say=async (...parts)=>joinDeltas(parseFrames((await run(rocket,"SiriLLM.request.js",{
+		body:JSON.stringify(siriBody(parts.map(text=>({type:"text",text}))))
+	})).response.body)).json.content;
+	assert.match(await say("记住，我的手机是 Example Pro"),/已存/);
+	const data=await post("memory");
+	assert.equal(data.text,"手机：Example Pro");
+	assert.match(data.last.result,/已存/);
+	assert.doesNotMatch(JSON.stringify(data.last),/Example|手机/);
+	assert.match(await say("问千问，帮我记一下","我的手机型号是其他"),/重复/);
+	assert.match((await post("memory")).last.result,/重复/);
+	await say("这是普通对话");
+	assert.match((await post("memory")).last.result,/普通对话/);
+	assert.equal((await post("memory")).text,data.text);
+	await post("save",{set:{PrivateMode:"1"}});
+	assert.match(await say("记住，手机是其他"),/不保存/);
+	assert.equal((await post("memory")).ok,false);
+});

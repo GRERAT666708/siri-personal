@@ -34,27 +34,51 @@ export function saveNotes(before, text, store = Storage) {
 	return readNotes(store);
 }
 
-// 口令只接受当前用户的明确指令，禁止模型输出触发修改。
+// 仅存最后一次识别状态，不存语音原文或关键词。
+const STATUS = KEY + "Status";
+export function noteStatus(store = Storage) {
+	const last = store.getItem(STATUS);
+	return last && Number.isFinite(last.at) ? last : null;
+}
+
+const command = new RegExp("^(?:Siri[,，、:：\\s]*)?(?:请|麻烦)?(?:帮我|给我|替我)?(?:记住|记一下|记下来|记下|保存到长期记忆)[，,、：:。\\s]*(.*)$","i");
+const phone = new RegExp("^(?:我的|我用的|我使用的)?手机(?:的)?(?:型号|机型)?$");
+const split = new RegExp("^(.+?)(?:是|[，,：:]是?)(.+)$");
+
 export function memoryCommand(query, enabled, store = Storage) {
-	const match = /^(?:\u8bf7|\u5e2e\u6211)?\u8bb0\u4f4f[\uff0c,\uff1a:\s]*(.+)$/.exec(query);
+	const match = command.exec(query.trim());
 	if (!match) return null;
 	if (enabled === "paused") return "隐私模式下不保存记忆。";
 	if (!enabled) return null;
-	const note = match[1].replace(/^\u6211\u7684/,"").replace(/[\u3002\uff01!]$/, "").replace(/\u662f|[\uff0c,\uff1a:]/,"\uff1a");
+	const pair = split.exec(match[1].replace(/[\u3002\uff01!]$/, ""));
+	if (!pair) return "请说记住，再说关键词和内容，例如记住，手机是苹果手机。";
+	const label = pair[1].trim().replace(/^\u6211\u7684/,"").trim();
+	const key = phone.test(label) ? "手机" : label;
+	const value = pair[2].trim();
+	if (!key || !value) return "请说完整的关键词和内容。";
 	try {
-		if (!note.includes("：")) return "请说记住，再说关键词和内容，例如记住，手机是苹果手机。";
 		const {text} = readNotes(store);
-		saveNotes(text,text+"\n"+note,store);
+		saveNotes(text,text+"\n"+key+"："+value,store);
 		return "已存到本地长期记忆。";
 	} catch (error) {
 		return "无法保存。" + (error.message?.startsWith("记忆") || error.message?.startsWith("请勿") || error.message?.startsWith("关键词") ? error.message : "请在提示词页检查记忆。");
 	}
 }
 
+export function handleMemory(query, enabled, store = Storage) {
+	const result = memoryCommand(query,enabled,store);
+	if (enabled === true) {
+		try {
+			store.setItem(STATUS,{at:Date.now(),result:result || "普通对话，未识别为记忆口令"});
+		} catch { /* 诊断写入失败不影响回答 */ }
+	}
+	return result;
+}
+
 export function recallNotes(query, store = Storage) {
 	const lines = readNotes(store).text.split("\n").filter(Boolean);
 	return lines.filter(line => {
 		const key = line.split("：")[0];
-		return key === "通用" || query.toLowerCase().includes(key.toLowerCase());
+		return key === "通用" || (phone.test(key) && query.includes("手机")) || query.toLowerCase().includes(key.toLowerCase());
 	}).sort((a,b) => Number(b.startsWith("通用："))-Number(a.startsWith("通用："))).slice(0,3);
 }
