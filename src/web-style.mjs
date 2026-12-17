@@ -144,7 +144,35 @@ textarea[readonly]{color:var(--muted)}
 .banner.bad{background:var(--bad-bg);color:var(--bad)}
 .banner .ic{margin-top:1px}
 
-.pulse{display:flex;align-items:end;gap:3px;padding:12px 16px 0;color:var(--accent,#348cff)}.pulse:empty{display:none}.pulse svg{min-width:0}
+.period{padding:11px 16px 0}
+.period+.numbers{border:0}
+.numbers{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:15px 16px}
+.numbers span,.bill span,.axis,.days span,.mean,.model-line span+span,.request-detail p{font-size:12px;color:var(--muted)}
+.numbers strong{display:block;font-size:19px;line-height:1.4;font-weight:600;letter-spacing:-.025em;overflow-wrap:anywhere}
+.numbers div:first-child strong{color:var(--link);font-size:22px}
+.numbers div:nth-child(2) strong{font-size:22px}
+.bill,.axis,.model-line{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}
+.bill,.model-line{padding:11px 16px;font-size:14px}
+.bill strong{font-size:14px;font-weight:550}
+.bill+.coverage{border:0}
+.coverage summary,.request-detail summary{color:var(--link);cursor:pointer;font-size:12px}
+.coverage summary{padding:0 16px 12px}
+.request-detail{margin-top:5px}
+.request-detail p{margin-top:4px;overflow-wrap:anywhere}
+.trend{padding:12px 16px;background:linear-gradient(180deg,transparent,var(--thin))}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.days div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px}
+.days svg{color:var(--link);opacity:.65;max-width:100%;border-bottom:1px solid var(--line-strong)}
+.days div:last-child svg{color:var(--accent);opacity:1}
+.days div:last-child span{color:var(--link);font-weight:600}
+.days b{font-weight:500}
+.pulse{display:flex;gap:5px;color:var(--accent);padding-top:6px;border-bottom:1px solid var(--line-strong);justify-content:space-around}
+.pulse svg{width:0;min-width:0;flex:1;max-width:32px;opacity:.77}
+.pulse svg:last-child{color:var(--good-fill);opacity:1}
+.axis{margin-top:5px}
+.model-line span:first-child{overflow-wrap:anywhere}
+.mean{font-variant-numeric:tabular-nums}
+@media(prefers-color-scheme:dark){.card{background-color:rgba(23,31,46,.68)}.numbers strong{font-weight:550}.pulse svg{opacity:.95}}
 .stats{display:grid;grid-template-columns:1fr 1fr}
 .tile{padding:12px 16px;border-bottom:.5px solid var(--line)}
 .tile:nth-child(odd){border-right:.5px solid var(--line)}

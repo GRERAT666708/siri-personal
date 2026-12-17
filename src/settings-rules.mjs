@@ -145,6 +145,11 @@ RULES.VisionPrompt = raw => {
 // 接管项的开关，和联网搜索的开关
 for (const { arg } of FEATURES) RULES[arg] = toggle;
 RULES.WebSearch = toggle;
+export const PERSONAL_DEFAULTS = {PrivateMode:"0", MemoryMinutes:"60", VoiceStyle:"default", ReplyLength:"auto"};
+RULES.PrivateMode = toggle;
+for (const [name, options] of Object.entries({
+	MemoryMinutes:["0","5","15","60"], VoiceStyle:["default","friendly","coach","expert"], ReplyLength:["auto","brief","full"]
+})) RULES[name] = raw => options.includes(raw.trim()) ? ok(raw.trim()) : fail("不支持的对话选项");
 // 每家服务商的密钥和模型名称
 for (const { arg, label } of Object.values(PROVIDERS)) {
 	RULES[`${arg}Key`] = secret(`${label} 的密钥`);

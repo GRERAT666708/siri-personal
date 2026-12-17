@@ -54,9 +54,9 @@ function save(entries) {
  * @param {number} [now] 现在的时间（毫秒），供测试注入
  * @returns {{role:string,parts:object[]}[]} 前文；没存过或已过期时是空数组
  */
-export function recallConversation(id, now = Date.now()) {
+export function recallConversation(id, now = Date.now(), ttl = KEEP_MS) {
 	const entry = readSessions()[id];
-	return Array.isArray(entry?.messages) && now - entry.t < KEEP_MS ? entry.messages : [];
+	return Array.isArray(entry?.messages) && now - entry.t < ttl ? entry.messages : [];
 }
 
 /**
@@ -68,10 +68,10 @@ export function recallConversation(id, now = Date.now()) {
  * @param {number} [now] 现在的时间（毫秒），供测试注入
  * @returns {boolean} 是否存成功
  */
-export function rememberConversation(id, messages, now = Date.now()) {
+export function rememberConversation(id, messages, now = Date.now(), ttl = KEEP_MS) {
 	try {
 		const kept = fit(messages);
-		const others = Object.entries(readSessions()).filter(([key, entry]) => key !== id && now - entry?.t < KEEP_MS && Array.isArray(entry.messages));
+		const others = Object.entries(readSessions()).filter(([key, entry]) => key !== id && now - entry?.t < ttl && Array.isArray(entry.messages));
 		if (kept.length) others.push([id, { t: now, messages: kept }]);
 		const entries = others.slice(-KEEP_SESSIONS);
 		try {

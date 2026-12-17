@@ -1,4 +1,5 @@
 import { describeAccount } from "./account.mjs";
+import { summarizeDays } from "./usage.mjs";
 import { ARGUMENTS } from "./arguments.mjs";
 import { cachedBalance, getBalance, supportsBalance } from "./balance.mjs";
 import { bytesToBase64 } from "./bytes.mjs";
@@ -13,7 +14,7 @@ import { isChatModel, listModels } from "./models.mjs";
 import { describeEntry, describeTest } from "./panel.mjs";
 import { DEFAULT_PROVIDER, PROVIDERS, resolveProviderName } from "./providers.mjs";
 import { clearSettings, loadArgs, readSettings, saveSettings } from "./settings.mjs";
-import { isSettingName, normalizeValues } from "./settings-rules.mjs";
+import { PERSONAL_DEFAULTS, isSettingName, normalizeValues } from "./settings-rules.mjs";
 import { readState, recordTest, resetStats } from "./state.mjs";
 import { testModel } from "./test-model.mjs";
 import { DEFAULT_VISION_PROMPT } from "./vision.mjs";
@@ -84,7 +85,7 @@ export function buildView() {
 	const cfg = resolveConfig(args);
 	const features = describeFeatures(args);
 	const state = readState();
-	const values = {};
+	const values = Object.fromEntries(Object.entries(PERSONAL_DEFAULTS).map(([key, fallback]) => [key,args[key] ?? fallback]));
 	const secrets = {};
 	for (const { name, value } of ARGUMENTS) {
 		if (SECRET_NAMES.has(name)) {
@@ -145,6 +146,7 @@ export function buildView() {
 		features,
 		stats,
 		history: records.map(describeEntry),
+		activity: summarizeDays(state),
 		config: summarize(cfg, resolveImageConfig(args)),
 		status: {
 			test: test ? describeTest(test) : "",
@@ -211,7 +213,7 @@ async function test({ values, prompt }) {
 	if (!cfg.ok) return { ok: false, error: plain(cfg.error) };
 	const text = typeof prompt === "string" ? prompt.trim().slice(0, 2000) : "";
 	const { reply, sources, ...result } = await testModel(cfg, { ...(text && { text }), timeout: Math.min(cfg.timeout, WAIT.test) });
-	recordTest(result);
+	if (loadArgs().PrivateMode !== "1") recordTest(result);
 	return { ok: result.ok, label: cfg.label, model: cfg.model, ms: result.ms, ...(result.ok ? { reply, ...(sources && { sources }) } : { error: result.error }) };
 }
 

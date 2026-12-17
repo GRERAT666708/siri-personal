@@ -121,6 +121,8 @@ export async function runPanel() {
  */
 export const describeEntry = entry => ({
 	when: stamp(entry.t),
+	...(entry.usage && { usage: entry.usage }),
+	...(entry.cost && { cost: entry.cost }),
 	...(entry.route && { route: entry.route }),
 	...(Number.isSafeInteger(entry.tokens) && { tokens: entry.tokens }),
 	...(Number.isFinite(entry.ms) && { ms: entry.ms }),

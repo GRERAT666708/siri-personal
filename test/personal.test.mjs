@@ -30,8 +30,8 @@ test("直问面板兼容旧记录、排除放行和写作请求",async()=>{
   recordPass("chat");
  }});
  const text=panel.section("Siri 直问实验").textContent;
- assert.match(text,/未见前缀1 成功 \/ 1 条/);
- assert.match(text,/显式千问0 成功 \/ 1 条/);
- assert.match(text,/345 · 1 条/);
+ assert.match(text,/未见前缀1.5 秒1 成功 \/ 1 条/);
+ assert.match(text,/显式千问—0 成功 \/ 1 条/);
+ assert.match(panel.section("用量与费用").textContent,/已上报 Token1,233/);
  assert.match(text,/1.5 秒 均值 · 2 次/);
 });

@@ -1,3 +1,4 @@
+import { readUsage } from "./usage.mjs";
 import { USER_AGENT } from "./constants.mjs";
 import { fetch, wait } from "./deps.mjs";
 import { headerOf } from "./headers.mjs";
@@ -421,8 +422,7 @@ function parseReplyBody(body, status, contentType) {
 		throw notJsonError(status, body, contentType);
 	}
 	const reply = extractReply(json);
-	const total = json?.usage?.total_tokens;
-	return Number.isSafeInteger(total) && total >= 0 ? { ...reply, tokens: total } : reply;
+	return { ...reply, ...readUsage(json?.usage) };
 }
 
 /** 回答开头一整段思考：<think>…</think>（也认 thinking、thought、reasoning），前后的空白一起去掉 */

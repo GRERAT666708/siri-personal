@@ -368,7 +368,7 @@ export function client(boot) {
 		const blank = item.relay ? "未填写（中转可以不填）" : item.custom ? "未填写（可以不填）" : "未填写";
 		const rows = item.missing ? [] : [staticRow("密钥", key ? "已填写" + (key.hint ? " " + key.hint : "") : blank, key || keyOptional(item) ? "" : "bad")];
 		if (status.balanceSupported) rows.push(row(label("余额"), h("span", { class: "value" }, ui.balanceBusy ? "查询中……" : status.balance || "查不到"), linkButton("刷新", refreshBalance)));
-		rows.push(staticRow("设置页账号名", status.accountName));
+
 		rows.push(staticRow("绘图", config.image ? (config.image.ok ? config.image.label + SEP + config.image.model : config.image.error) : "未启用", config.image && !config.image.ok ? "bad" : ""));
 		if (status.test) rows.push(staticRow("最近测试", status.test, status.testOk ? "good" : "bad"));
 		return card(
@@ -399,50 +399,93 @@ export function client(boot) {
 		);
 	};
 
+	const choices = pairs => pairs.map(([value,label]) => ({ value, label }));
+	const comma = n => n.toLocaleString("en-US");
+	const money = cost => cost ? "¥" + cost.low.toFixed(5) + " – " + cost.high.toFixed(5) : "暂无估算";
+	const personalCard = () => {
+		const privacy = val("PrivateMode") === "1";
+		const cap = searchCapability();
+		const style = (title, name, pairs) => selectRow({title, name, options:choices(pairs), after:() => renderOne("personal")});
+		const toggle = (title, name, hint) => row(grow(label(title), hint && h("p",{class:"hint"},hint)),
+			switchControl(val(name) === "1", title, next => {
+				edit(name, next ? "1" : "0");
+				renderOne("personal");
+			}));
+		return card({title:"对话偏好", hint:"保存后生效，保留原有提示词"},
+			list([
+				style("人格预设", "VoiceStyle", [["default","原有风格"],["friendly","随和的朋友"],["coach","行动教练"],["expert","严谨的专家"]]),
+				row(label("回答详略"), segmented(choices([["auto","自动"],["brief","简短"],["full","详细"]]), val("ReplyLength"), value => {
+					edit("ReplyLength", value);
+					renderOne("personal");
+				})),
+				privacy ? staticRow("上下文记忆","隐私模式下暂停") : style("上下文记忆","MemoryMinutes",[["0","关闭"],["5","5 分钟"],["15","15 分钟"],["60","1 小时"]]),
+				...(cap ? [toggle("联网搜索","WebSearch",cap.hint + (cap.exclusive ? "，开启后暂停绘图" : ""))] : []),
+				toggle("隐私模式","PrivateMode","暂停本地会话、用量记录和对话绘图"),
+			]),
+			privacy ? foot("不读取旧会话，也不清除已有记录。请求仍会发送给模型服务商，系统和服务商可能留存数据。") : null);
+	};
+
+	// The selected period only changes the totals. The chart always shows seven calendar days.
+	const activityCard = () => {
+		const period = ui.period || "today";
+		const a = view.activity[period];
+		const trend = view.activity.trend;
+		const max = Math.max(1, ...trend.map(d => d.calls));
+		const metric = (name,value) => h("div",{},h("span",{},name),h("strong",{},value));
+		return card({ title:"用量与费用", hint:"北京时间 · 不含放行和面板测试", action:linkButton("刷新", reloadStatus) },
+			h("div",{class:"period"},segmented(choices([["today","今日"],["week","本周"],["month","本月"]]),period,value => {
+				ui.period = value;
+				renderOne("activity");
+			})),
+			h("div",{class:"numbers"},
+				metric("已上报 Token",a.reports ? comma(a.tokens) : "—"),
+				metric("请求次数",comma(a.calls)),
+				metric("输入",a.split ? comma(a.input) : "—"),
+				metric("输出",a.split ? comma(a.output) : "—")),
+			h("div",{class:"bill"},h("span",{},"DeepSeek 费用估算"),h("strong",{},money(a.priced ? a : null))),
+			h("details",{class:"coverage"},h("summary",{},a.reports+" 条有用量 · "+a.split+" 条有明细 · "+a.priced+" 条可估价"),
+				foot("按 Flash 或 V4 Pro 的空闲与高峰单价给出区间。缓存命中未知时按全命中到全未命中估算。不含搜索、绘图和重试等额外费用。旧版仅能补入留存记录，实际金额见账单。")),
+			h("div",{class:"trend"},h("p",{class:"sublabel"},"近七日请求次数"),
+				h("div",{class:"days"},trend.map(d => h("div",{},h("b",{},String(d.calls)),
+					svg("svg",{viewBox:"0 0 26 50",width:26,height:50,"aria-hidden":"true"},
+						svg("rect",{y:50-48*d.calls/max,width:26,height:48*d.calls/max,rx:4,fill:"currentColor"})),
+					h("span",{},d.label))))));
+	};
+
 	const routes = { plain: "未见前缀", named: "显式千问", follow: "追问" };
 	const labCard = () => {
 		const chats = view.history.filter(e => e.feature === "chat" && !e.pass);
 		const timed = chats.filter(e => e.ok && Number.isFinite(e.ms));
-		const usage = chats.filter(e => Number.isSafeInteger(e.tokens));
-		const byModel = new Map();
-		for (const e of timed) {
-			const key = e.model || "未标明模型";
-			const group = byModel.get(key) || [];
-			group.push(e.ms);
-			byModel.set(key, group);
-		}
-		const models = [...byModel].map(([name, values]) => ({
-			name, n: values.length, mean: values.reduce((a,b) => a+b,0) / values.length,
-		})).sort((a,b) => a.mean - b.mean);
+		const mean = rows => rows.length ? seconds(rows.reduce((sum,e) => sum+e.ms,0) / rows.length) : "—";
+		const max = Math.max(1,...timed.map(e => e.ms));
+		const models = [...new Set(timed.map(e => e.model))];
 		const routeRows = Object.entries(routes).map(([key, title]) => {
 			const rows = chats.filter(e => e.route === key);
-			return row(grow(label(title)), badge(rows.filter(e => e.ok).length + " 成功 / " + rows.length + " 条", rows.some(e => !e.ok) ? "bad" : rows.length ? "good" : "muted"));
+			return row(grow(label(title)),h("span",{class:"mean"},mean(timed.filter(e => e.route === key))),
+				badge(rows.filter(e => e.ok).length + " 成功 / " + rows.length + " 条", rows.some(e => !e.ok) ? "bad" : rows.length ? "good" : "muted"));
 		});
 		return card(
-			{ title: "Siri 直问实验", hint: "最近 20 条请求中的 Siri 对话 · 不含放行", action: linkButton("刷新记录", async () => {
-				const result = await api("state");
-				if (!result.ok) return toast(result.error, "bad");
-				applyRuntime(result);
-				toast("记录已刷新");
-			}) },
+			{ title: "Siri 直问实验", hint: "最近 20 条中的对话 · 成功请求平均耗时", action: linkButton("刷新记录", reloadStatus) },
 			list(routeRows),
-			foot("分两次唤醒 Siri，先问「为什么海水是咸的」，再问「问千问，为什么海水是咸的」。每次回答后刷新，核对最近请求。"),
-			foot("仅统计到达模块的请求。系统可能省略前缀，旧记录不参与分类。"),
-			h("div", { class: "pulse" }, ...timed.slice().reverse().map(e => {
-				const height = Math.max(2, 40 * e.ms / Math.max(1, ...timed.map(x => x.ms)));
-				return svg("svg", { width: 12, height: 42, role: "img", "aria-label": seconds(e.ms) },
-					svg("rect", { x: 1, y: 41-height, width: 10, height, rx: 3, fill: "currentColor" }));
+			timed.length ? h("div",{class:"trend"},
+				h("p",{class:"sublabel"},"响应耗时 · 最高 "+seconds(max)),
+				h("div", { class: "pulse" }, timed.slice().reverse().map(e => {
+					const height = Math.max(3, 48 * e.ms / max);
+					return svg("svg", { viewBox:"0 0 20 50", preserveAspectRatio:"none", height:50, role:"img", "aria-label":e.when+" "+seconds(e.ms) },
+						svg("rect", { x:0, y:50-height, width:20, height, rx:3, fill:"currentColor" }));
+				})),h("div",{class:"axis"},h("span",{}, "较早"),h("span",{},"最新"))) : null,
+			list(models.map(model => {
+				const entries = timed.filter(e => e.model === model);
+				return h("div",{class:"model-line"},h("span",{},model || "未知模型"),h("span",{},mean(entries)+" 均值 · "+entries.length+" 次"));
 			})),
-			timed.length ? foot("成功请求耗时 · 从左到右由早到晚，最高 " + seconds(Math.max(...timed.map(e => e.ms)))) : null,
-			list([...models.map(m => staticRow(m.name, seconds(m.mean) + " 均值 · " + m.n + " 次")),
-				staticRow("已上报 Token", usage.length ? String(usage.reduce((sum,e) => sum+e.tokens,0)) + " · " + usage.length + " 条" : "暂无用量")]),
+			foot("只统计到达模块的请求。未见前缀不代表免确认，追问按会话路径识别。旧记录不参与分类。"),
 		);
 	};
 
 	const takeoverCard = () =>
 		card(
 			{ title: "接管状态", action: linkButton("管理", () => go("features")) },
-			list(view.features.map(item => row(chip(FEATURE_ICON[item.id], item.enabled ? "" : "muted"), grow(label(item.name)), badge(item.enabled ? "已开启" : "已关闭", item.enabled ? "good" : "")))),
+			list(visibleFeatures().map(item => row(chip(FEATURE_ICON[item.id], item.enabled ? "" : "muted"), grow(label(item.name)), badge(item.enabled ? "已开启" : "已关闭", item.enabled ? "good" : "")))),
 		);
 
 	const logRow = entry => {
@@ -453,16 +496,23 @@ export function client(boot) {
 			"div",
 			{ class: "row log" },
 			chip(FEATURE_ICON[entry.feature] || "message", tone),
-			grow(h("p", { class: "l1" }, name), h("p", { class: "l2" }, detail.filter(Boolean).join(SEP)), entry.error ? h("p", { class: "err" }, entry.error) : null),
+			grow(h("p", { class: "l1" }, name), h("p", { class: "l2" }, detail.filter(Boolean).join(SEP)), entry.error ? h("p", { class: "err" }, entry.error) : null,
+				!entry.pass && h("details",{class:"request-detail"},
+					h("summary",{},entry.tokens != null ? comma(entry.tokens)+" Token · 详情" : "请求详情"),
+					h("p",{},entry.label || entry.model || "未标明服务商"),
+					h("p",{},entry.usage ? "输入 "+comma(entry.usage.input)+" · 输出 "+comma(entry.usage.output) : "没有输入与输出明细"),
+					entry.usage?.hit != null && h("p",{},"缓存命中 "+comma(entry.usage.hit)),
+					h("p",{},money(entry.cost)))),
 			badge(entry.pass ? "放行" : entry.ok ? "成功" : "失败", tone),
 		);
 	};
 
 	const historyCard = () => {
-		const items = view.history.slice(0, 8);
+		const items = view.history.slice(0, ui.allHistory ? 20 : 8);
 		return card(
 			{ title: "最近请求", hint: items.length ? "最近 " + items.length + " 条" : "", action: items.length ? linkButton("清除", clearStats) : null },
 			items.length ? list(items.map(logRow)) : h("div", { class: "empty" }, h("p", { class: "t" }, "还没有请求"), h("p", {}, "用 Siri、写作工具或视觉智能问一次，这里就会有记录。")),
+			view.history.length > 8 ? actionRow(linkButton(ui.allHistory ? "收起" : "显示全部记录", () => {ui.allHistory = !ui.allHistory;renderOne("history");})) : null,
 		);
 	};
 
@@ -633,7 +683,7 @@ export function client(boot) {
 			}
 		}
 		const same = item && item.id === chat.id ? "和对话用的是同一把密钥。\n" : "";
-		const searching = item && searchExclusiveOn() ? "联网搜索打开着，这时不能画图。\n" : "";
+		const searching = val("PrivateMode") === "1" ? "已启用隐私模式，Siri 对话绘图暂停。\n" : item && searchExclusiveOn() ? "联网搜索打开着，这时不能画图。\n" : "";
 		return group("绘图", rows, item ? searching + same + "对话模型需要支持工具调用，才能自己决定要不要画图。\n图片要小于 9 MB。" : "选一家，就能让 Siri 画图。\n画图和对话用同一家的密钥。");
 	};
 
@@ -652,6 +702,7 @@ export function client(boot) {
 		const item = provider();
 		const format = chatFormat();
 		const model = val(modelName(item)) || item.model || "";
+		if (item.id === "deepseek" && !/^deepseek-flash$/i.test(model)) return null;
 		if (item.id === "deepseek") return { hint: "只有 deepseek-flash 支持", exclusive: true };
 		if (format === "responses") return { hint: "使用 Responses 原生 web_search", exclusive: false };
 		if (format === "anthropic") {
@@ -793,13 +844,12 @@ export function client(boot) {
 			textRow({ title: "最多等待（秒）", name: "Timeout", placeholder: String(view.limits.timeout.default), numeric: true }),
 			textRow({ title: "回答长度上限", name: "MaxTokens", placeholder: "不限制", numeric: true }),
 			textRow({ title: "请求策略", name: "Policy", placeholder: "自动" }),
-			textRow({ title: "账号名", name: "AccountText", placeholder: "{model} · {balance}" }),
 			selectRow({ title: "日志等级", name: "LogLevel", options: levels, fallback: "WARN", after: () => {} }),
 		];
 		return group(
 			"通用",
 			rows,
-			"最多等待：要等模型写完才会显示，范围 " + view.limits.timeout.min + " 到 " + view.limits.timeout.max + "。\n请求策略：连不上时，填你的代理策略组名称。\n账号名：显示在 iOS 设置里千问的账号处。可以用 {provider} 服务商、{model} 模型名、{balance} 余额，用「 · 」隔开；某一段是空的就不显示。",
+			"最多等待：要等模型写完才会显示，范围 " + view.limits.timeout.min + " 到 " + view.limits.timeout.max + "。\n请求策略：连不上时，填你的代理策略组名称。",
 		);
 	};
 
@@ -849,14 +899,14 @@ export function client(boot) {
 
 	/** 页面 → 里面的卡片（id 就是 renderOne 用的名字） */
 	const PAGES = [
-		{ id: "overview", label: "概览", glyph: "home", cards: ["hero", "lab", "history", "stats", "takeover"] },
+		{ id: "overview", label: "概览", glyph: "home", cards: ["hero", "activity", "personal", "lab", "history", "stats", "takeover"] },
 		{ id: "models", label: "模型", glyph: "cpu", cards: ["model", "search", "test", "image"] },
 		{ id: "prompts", label: "提示词", glyph: "text", cards: ["prompt:SystemPrompt", "prompt:ComposePrompt", "prompt:VisionPrompt"] },
-		{ id: "features", label: "接管", glyph: "toggle", cards: ["intro", "feature:vision", "feature:compose", "feature:chat", "feature:account"] },
+		{ id: "features", label: "接管", glyph: "toggle", cards: ["intro", "feature:vision", "feature:compose", "feature:chat"] },
 		{ id: "settings", label: "设置", glyph: "sliders", cards: ["look", "general", "maintenance", "about"] },
 	];
 
-	const BUILDERS = { hero: heroCard, lab: labCard, stats: statsCard, takeover: takeoverCard, history: historyCard, model: modelCard, search: searchCard, test: testCard, image: imageCard, intro: introCard, look: lookCard, general: generalCard, maintenance: maintenanceCard, about: aboutCard };
+	const BUILDERS = { hero: heroCard, personal:personalCard, activity:activityCard, lab: labCard, stats: statsCard, takeover: takeoverCard, history: historyCard, model: modelCard, search: searchCard, test: testCard, image: imageCard, intro: introCard, look: lookCard, general: generalCard, maintenance: maintenanceCard, about: aboutCard };
 
 	/** 按 id 生成一张卡片 */
 	const build = id => {
@@ -868,25 +918,27 @@ export function client(boot) {
 	const logo = () => (brandIcons ? picture(brandIcons, "logo") : h("span", { class: "logo" }, icon("bolt", 20)));
 
 	/** 右上角的状态：没配好 / 接管项有关着的 / 运行中 */
+	const visibleFeatures = () => view.features.filter(item => item.id !== "account");
 	const statusPill = () => {
+		if (saved("PrivateMode") === "1" && view.config.ok && visibleFeatures().some(item => item.enabled)) return {text:"隐私模式",tone:"good"};
 		if (!view.config.ok) return { text: "未配置", tone: "bad" };
-		const off = view.features.filter(item => !item.enabled).length;
+		const off = visibleFeatures().filter(item => !item.enabled).length;
 		if (off === 0) return { text: "运行中", tone: "good" };
-		return { text: off === view.features.length ? "已全部关闭" : "部分已关闭", tone: "warn" };
+		return { text: off === visibleFeatures().length ? "已全部关闭" : "部分已关闭", tone: "warn" };
 	};
 
 	const headerKids = () => {
 		const pill = statusPill();
 		const page = PAGES.find(item => item.id === ui.page);
 		return [
-			h("div", { class: "brand" }, logo(), h("div", { class: "brand-text" }, h("p", { class: "app-name" }, "Siri 大模型"), h("p", { class: "sub" }, view.config.label ? view.config.label + SEP + view.config.model : "还没选好服务商"))),
+			h("div", { class: "brand" }, logo(), h("div", { class: "brand-text" }, h("p", { class: "app-name" }, "Siri Personal", h("small",{class:"hint"}," v" + (view.version || "2.1 dev"))), h("p", { class: "sub" }, view.config.label ? view.config.label + SEP + view.config.model : "还没选好服务商"))),
 			h("h1", { class: "page-title" }, page.label),
 			h("span", { class: "pill " + pill.tone }, pill.text),
 		];
 	};
 
 	const navKids = () => [
-		h("div", { class: "side-brand" }, logo(), h("span", {}, "Siri 大模型")),
+		h("div", { class: "side-brand" }, logo(), h("span", {}, "Siri Personal", h("small",{class:"hint"}, " v" + (view.version || "2.1 dev")))),
 		...PAGES.map(item => h("button", { type: "button", class: "tab", "aria-current": item.id === ui.page ? "page" : null, onclick: () => go(item.id) }, h("span", { class: "ico" }, icon(item.glyph, 22)), h("span", { class: "tab-label" }, item.label))),
 	];
 
@@ -1004,14 +1056,15 @@ export function client(boot) {
 
 	/** 把接口返回的运行信息放进 view，并重画受影响的卡片（不动设置项，不打断正在输入的内容） */
 	function applyRuntime(result) {
-		Object.assign(view, { status: result.status, config: result.config, stats: result.stats, history: result.history });
-		for (const id of ["hero", "lab", "history", "stats", "takeover"]) renderOne(id);
+		Object.assign(view, { status: result.status, config: result.config, stats: result.stats, history: result.history, activity:result.activity });
+		for (const id of ["hero", "activity", "personal", "lab", "history", "stats", "takeover"]) renderOne(id);
 		chrome.header.replaceChildren(...headerKids());
 	}
 
 	async function reloadStatus() {
 		const result = await api("state");
 		if (result.ok && view) applyRuntime(result);
+		else if (view) toast(result.error || "刷新失败","bad");
 	}
 
 	async function refreshBalance() {
@@ -1052,7 +1105,7 @@ export function client(boot) {
 	}
 
 	async function clearStats() {
-		if (!(await ask("清除统计", "清除累计次数、请求记录、最近一次请求和测试结果？", { confirm: "清除" }))) return;
+		if (!(await ask("清除统计", "清除累计次数、请求记录、最近一次请求和测试结果？全部每日用量也会清除。", { confirm: "清除" }))) return;
 		const result = await api("clear-stats");
 		if (!result.ok) return toast(result.error, "bad");
 		ui.testResult = null;

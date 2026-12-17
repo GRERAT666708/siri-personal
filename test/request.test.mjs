@@ -1269,3 +1269,22 @@ test("联网搜索（Claude）和画图并存：管理员关了联网搜索（40
 		[["generate_image", "web_search_20250305"], ["generate_image"]],
 	);
 });
+
+test("Personal 隐私模式：追问不读缓存、不存新会话和用量，关闭记忆仍保留用量", async t => {
+	const up = await startUpstream((_,res) => reply(res,{...openaiReply("答复"),usage:{prompt_tokens:18,completion_tokens:2,total_tokens:20}}));
+	t.after(() => up.close());
+	surge.reset();
+	const first = await trigger({args:relayArgs(up)});
+	const url = FOLLOW_UP(created(first.frames));
+	const prior = new Map(surge.store);
+	const result = await trigger({args:relayArgs(up,{PrivateMode:"1",VoiceStyle:"coach",ReplyLength:"brief",SystemPrompt:"原有提示"}),url,body:followUp("私密问题")});
+	assert.equal(result.json.content,"答复");
+	assert.deepEqual(surge.store,prior);
+	assert.deepEqual(talkOf(up.requests[1]),[said("user","私密问题")]);
+	assert.match(up.requests[1].body.messages[0].content,/原有提示[\s\S]*教练[\s\S]*短句/);
+	await trigger({args:relayArgs(up,{MemoryMinutes:"0"}),url,body:followUp("不用前文")});
+	assert.equal(surge.store.get("SiriLLMSessions"),prior.get("SiriLLMSessions"));
+	assert.equal(state().ok,2);
+	assert.deepEqual(state().last.usage,{input:18,output:2});
+	assert.deepEqual(talkOf(up.requests[2]),[said("user","不用前文")]);
+});

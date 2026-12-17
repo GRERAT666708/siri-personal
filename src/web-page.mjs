@@ -4,7 +4,7 @@ import { glass } from "./web-glass.mjs";
 import { FAVICON_DARK, FAVICON_LIGHT } from "./web-icon.mjs";
 import { STYLE } from "./web-style.mjs";
 
-const TITLE = "Siri 大模型";
+const TITLE = "Siri Personal";
 
 /**
  * 把文字放进网页前先转义，免得里面的 < > & " ' 被当成网页代码。

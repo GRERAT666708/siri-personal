@@ -1,3 +1,4 @@
+import { updateDays, priceRange } from "./usage.mjs";
 import { Storage } from "./deps.mjs";
 import { APP } from "./platform.mjs";
 
@@ -47,7 +48,10 @@ const pushHistory = (history, entry) => [entry, ...(Array.isArray(history) ? his
 export function recordRequest(result) {
 	const state = readState();
 	const entry = { ...result, t: Date.now(), error: result.error?.slice(0, 200) };
+	const cost = priceRange(entry);
+	if (cost) entry.cost = cost;
 	patchState({
+		days: updateDays(state, entry),
 		ok: (state.ok ?? 0) + (result.ok ? 1 : 0),
 		fail: (state.fail ?? 0) + (result.ok ? 0 : 1),
 		last: entry,
@@ -61,7 +65,7 @@ export function recordRequest(result) {
  */
 export function recordPass(feature) {
 	const state = readState();
-	patchState({ passed: (state.passed ?? 0) + 1, history: pushHistory(state.history, { pass: true, feature, t: Date.now() }) });
+	patchState({ days: updateDays(state), passed: (state.passed ?? 0) + 1, history: pushHistory(state.history, { pass: true, feature, t: Date.now() }) });
 }
 
 /**
@@ -74,7 +78,7 @@ export function recordTest({ ok, ms, provider, model, error }) {
 
 /** 清除累计次数、放行次数、请求记录、最近一次请求和测试结果（余额缓存和已生成的图片不动） */
 export function resetStats() {
-	patchState({ ok: 0, fail: 0, passed: 0, last: undefined, test: undefined, history: undefined });
+	patchState({ ok: 0, fail: 0, passed: 0, last: undefined, test: undefined, history: undefined, days: undefined });
 }
 
 /**

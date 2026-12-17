@@ -13,7 +13,7 @@ const date = git("show","-s","--format=%ci",sha).slice(0,19);
 const scriptBase = "https://raw.githubusercontent.com/"+repo+"/"+sha+"/scripts";
 const content = renderShadowrocket({version, date, scriptBase})
   .replace(/^SiriLLM\.account = .*\n/m, "")
-  .replace(/^#!name=.*/m, "#!name=Siri Personal · 直问实验 v2")
+  .replace(/^#!name=.*/m, "#!name=Siri Personal · v" + version)
   .replace(/^#!desc=.*/m, "#!desc=Siri 对话统计、耗时和 Token 用量。设置 > 千问 > 反馈与申诉。请勿与其他 Siri 大模型模块同时启用。")
   .replace(/^#!author=.*/m, "#!author=Siri Personal · upstream baby");
 assert.equal([...content.matchAll(/script-path=/g)].length,3);

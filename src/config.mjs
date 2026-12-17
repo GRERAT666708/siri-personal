@@ -219,7 +219,7 @@ export function resolveConfig(args) {
 	if (!base.ok) return base;
 
 	const search = text("WebSearch") === "1" ? resolveServerTools(base) : null;
-	const image = search?.exclusive ? null : resolveImage(args);
+	const image = args.PrivateMode === "1" || search?.exclusive ? null : resolveImage(args);
 	const maxTokens = Number.parseInt(text("MaxTokens"), 10);
 	return {
 		...base,
@@ -227,7 +227,11 @@ export function resolveConfig(args) {
 		maxTokens: maxTokens > 0 ? maxTokens : undefined,
 		timeout: Math.min(TIMEOUT.max, Math.max(TIMEOUT.min, Number.parseInt(text("Timeout"), 10) || TIMEOUT.default)),
 		policy: text("Policy") || undefined,
-		system: text("SystemPrompt") || defaultSystemPrompt(image?.ok === true),
+		system: [
+			text("SystemPrompt") || defaultSystemPrompt(image?.ok === true),
+			({ friendly:"像熟悉的朋友一样自然对话，温和坦率，避免套话。", coach:"像耐心的教练，给出一个能马上尝试的步骤。", expert:"像严谨的专家，先讲结论，说明依据和不确定性。" })[text("VoiceStyle")],
+			({ brief:"适合语音播报，优先用一两句短句回答，除非用户明确要求展开。", full:"先说结论，再分步解释原因，必要时举例。" })[text("ReplyLength")],
+		].filter(Boolean).join("\n"),
 		composePrompt: text("ComposePrompt") || DEFAULT_COMPOSE_PROMPT,
 		visionPrompt: text("VisionPrompt") || DEFAULT_VISION_PROMPT,
 		image,

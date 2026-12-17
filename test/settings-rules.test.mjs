@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ARGUMENTS } from "../src/arguments.mjs";
 import { TIMEOUT } from "../src/config.mjs";
-import { SETTING_NAMES, normalizeValues } from "../src/settings-rules.mjs";
+import { PERSONAL_DEFAULTS, SETTING_NAMES, normalizeValues } from "../src/settings-rules.mjs";
 
 /** 校验单独一项，返回 { value } 或 { error } */
 function check(name, raw) {
@@ -11,7 +11,7 @@ function check(name, raw) {
 }
 
 test("每个模块参数都有校验规则，每条规则也都对应一个模块参数；只有 CustomIds（自定义服务商的编号清单，没法写进模块参数）是面板独有的", () => {
-	assert.deepEqual([...SETTING_NAMES].sort(), [...ARGUMENTS.map(item => item.name), "CustomIds"].sort());
+	assert.deepEqual([...SETTING_NAMES].sort(), [...ARGUMENTS.map(item => item.name), ...Object.keys(PERSONAL_DEFAULTS), "CustomIds"].sort());
 });
 
 test("Provider：别名和大小写规范成内置名称；不认识的报错；空值保留", () => {

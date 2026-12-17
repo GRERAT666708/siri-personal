@@ -45,7 +45,7 @@ test("设置页第一张卡片是「外观」：支持在「高斯模糊」与�
 	assert.equal(panel.cardButton(LOOK, "高斯模糊").getAttribute("aria-pressed"), "true");
 });
 
-test("概览页单色扁平矢量图标与双模式品牌标志：首卡按所选服务商或中转模型名自动切换（Gemini / ChatGPT / Claude / Grok / DeepSeek / 通用），接管状态四项使用单色矢量剪影", async () => {
+test("概览页单色扁平矢量图标与双模式品牌标志：首卡按所选服务商或中转模型名自动切换（Gemini / ChatGPT / Claude / Grok / DeepSeek / 通用），接管状态三项使用单色矢量剪影", async () => {
 	const html = renderPanelPage({ token: "a1b2c3d4e5f60718293a4b5c6d7e8f90", nonce: "0123456789abcdef0123456789abcdef" });
 	const clientScript = [...html.matchAll(/<script nonce="[0-9a-f]+">([\s\S]*?)<\/script>/g)][1][1];
 
@@ -85,8 +85,8 @@ test("概览页单色扁平矢量图标与双模式品牌标志：首卡按所�
 	assert.equal(brandPic.querySelector("img").getAttribute("src"), FAVICON_LIGHT);
 
 	const takeoverChips = panel.section("接管状态").findAll(el => el.hasClass("chip"));
-	assert.equal(takeoverChips.length, 4);
-	for (const [index, key] of ["eye", "pen", "message", "user"].entries()) {
+	assert.equal(takeoverChips.length, 3);
+	for (const [index, key] of ["eye", "pen", "message"].entries()) {
 		assert.equal(takeoverChips[index].getAttribute("data-icon"), key);
 		assert.ok(takeoverChips[index].querySelector("svg"), `${key} 单色矢量接管图标`);
 	}

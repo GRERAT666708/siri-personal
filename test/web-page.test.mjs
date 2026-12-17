@@ -37,12 +37,12 @@ test("renderPanelPage：一个空的容器 + 一段脚本；脚本就是网页�
 	const html = renderPanelPage({ token: TOKEN, nonce: NONCE });
 	assert.ok(html.startsWith("<!doctype html>"));
 	assert.ok(html.includes('<html lang="zh-CN">'));
-	assert.ok(html.includes("<title>Siri 大模型</title>"));
+	assert.ok(html.includes("<title>Siri Personal</title>"));
 	assert.ok(html.includes('<div id="app"></div>') && html.includes('<div id="layer"></div>'));
 	assert.ok(html.includes('content="width=device-width,initial-scale=1,viewport-fit=cover"'), "适配刘海和底部横条");
 	assert.ok(html.includes('<meta name="color-scheme" content="light dark">'));
 	assert.ok(html.includes('<link rel="icon" type="image/png" media="(prefers-color-scheme: light)" href="data:image/png;base64,') && html.includes('<link rel="icon" type="image/png" media="(prefers-color-scheme: dark)" href="data:image/png;base64,') && html.includes('<link rel="apple-touch-icon" href="data:image/png;base64,'), "浅深双模式网页图标与主屏图标");
-	for (const meta of ['<meta name="apple-mobile-web-app-capable" content="yes">', '<meta name="mobile-web-app-capable" content="yes">', '<meta name="apple-mobile-web-app-title" content="Siri 大模型">', '<meta name="apple-mobile-web-app-status-bar-style" content="default">', '<meta name="format-detection" content="telephone=no">', '<meta name="theme-color" content="#eef2f6">', '<meta name="theme-color" content="#eef2f6" media="(prefers-color-scheme: light)">', '<meta name="theme-color" content="#0f131a" media="(prefers-color-scheme: dark)">']) {
+	for (const meta of ['<meta name="apple-mobile-web-app-capable" content="yes">', '<meta name="mobile-web-app-capable" content="yes">', '<meta name="apple-mobile-web-app-title" content="Siri Personal">', '<meta name="apple-mobile-web-app-status-bar-style" content="default">', '<meta name="format-detection" content="telephone=no">', '<meta name="theme-color" content="#eef2f6">', '<meta name="theme-color" content="#eef2f6" media="(prefers-color-scheme: light)">', '<meta name="theme-color" content="#0f131a" media="(prefers-color-scheme: dark)">']) {
 		assert.ok(html.includes(meta), `像应用一样的网页：缺少 ${meta}`);
 	}
 	assert.equal(html.split("<script").length - 1, 2, "两段脚本：玻璃折射、网页端程序");

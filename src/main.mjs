@@ -126,7 +126,7 @@ async function compose(cfg, messages, started) {
 	try {
 		const reply = await callModel(cfg, input, { system: composeSystem(cfg.composePrompt), timeout: secondsLeft(started, cfg.timeout) });
 		const { body, refinements } = splitCompose(reply.text);
-		return body ? { ok: true, kind: "text", text: body, refinements } : { ...failure(cfg, "模型没有返回内容。"), refinements: BLANK_REFINEMENTS };
+		return body ? { ok: true, kind: "text", text: body, refinements, tokens:reply.tokens, usage:reply.usage } : { ...failure(cfg, "模型没有返回内容。"), refinements: BLANK_REFINEMENTS };
 	} catch (error) {
 		return { ...failure(cfg, reasonOf(error)), refinements: BLANK_REFINEMENTS };
 	}
@@ -144,7 +144,7 @@ async function see(cfg, messages, started) {
 	try {
 		const reply = await callModel(cfg, messages, { system: cfg.visionPrompt, timeout: secondsLeft(started, cfg.timeout) });
 		const text = reply.text.trim();
-		return text ? { ok: true, kind: "text", text, tokens: reply.tokens, ...(reply.annotations && { annotations: reply.annotations }) } : failure(cfg, "模型没有返回内容。");
+		return text ? { ok: true, kind: "text", text, tokens: reply.tokens, usage: reply.usage, ...(reply.annotations && { annotations: reply.annotations }) } : failure(cfg, "模型没有返回内容。");
 	} catch (error) {
 		return failure(cfg, reasonOf(error), imageHint(error));
 	}
@@ -169,9 +169,10 @@ async function converse(cfg, messages, started) {
 		return failure(cfg, reasonOf(error), imageHint(error));
 	}
 	const call = reply.toolCalls.find(item => item.name === IMAGE_TOOL.name);
-	if (call) return drawImage(cfg, messages, call, reply.text, left);
+	if (call && !cfg.image?.ok) return fail("当前对话未启用绘图。");
+	if (call) return { ...await drawImage(cfg, messages, call, reply.text, left), tokens:reply.tokens, usage:reply.usage };
 	const text = reply.text.trim();
-	return text ? { ok: true, kind: "text", text, tokens: reply.tokens, ...(reply.annotations && { annotations: reply.annotations }) } : fail("模型没有返回内容。");
+	return text ? { ok: true, kind: "text", text, tokens: reply.tokens, usage: reply.usage, ...(reply.annotations && { annotations: reply.annotations }) } : fail("模型没有返回内容。");
 }
 
 /**
@@ -181,11 +182,11 @@ async function converse(cfg, messages, started) {
  * @param {object[]} asked 请求里的内部消息
  * @returns {{session:{id:string,resumed:boolean},messages:object[]}} 会话，以及要发给模型的完整消息
  */
-function openSession(url, asked) {
+function openSession(url, asked, ttl) {
 	const id = sessionIdOf(url);
 	if (!id) return { session: { id: newSessionId(), resumed: false }, messages: asked };
 	// 请求里已经带着之前的回答，说明发来的就是完整的对话，不用再接
-	const before = asked.some(message => message.role === "assistant") ? [] : recallConversation(id);
+	const before = !ttl || asked.some(message => message.role === "assistant") ? [] : recallConversation(id, Date.now(), ttl);
 	const photos = before.flatMap(message => message.parts).filter(part => part.type === "image").length;
 	if (before.length) log.info(`追问：带上前文 ${before.length} 条，照片 ${photos} 张`);
 	else log.warn("追问：没找到这段对话的前文（已过期或没存下来），只按这一句回答");
@@ -218,7 +219,9 @@ export async function run() {
 	};
 	try {
 		const args = loadArgs();
-		setLogLevel(args.LogLevel);
+		const privateMode = args.PrivateMode === "1";
+		const ttl = privateMode ? 0 : Number(args.MemoryMinutes || "60") * 60000;
+		setLogLevel(privateMode ? "OFF" : args.LogLevel);
 		const request = readRequest(globalThis.$request?.body, globalThis.$request?.headers);
 		if (!request) {
 			log.warn("请求体不是预期的 Siri 格式，已原样放行");
@@ -229,21 +232,21 @@ export async function run() {
 		const { mode, contentKey, feature } = request;
 		if (!isEnabled(args, feature)) {
 			log.info(`${FEATURE_NAMES[feature]}已在设置里关闭，原样放行`);
-			recordPass(feature);
+			if (!privateMode) recordPass(feature);
 			return finish({});
 		}
-		const { session, messages } = openSession(globalThis.$request?.url, request.messages);
+		const { session, messages } = openSession(globalThis.$request?.url, request.messages, ttl);
 		const cfg = resolveConfig(args);
 		const started = Date.now();
 		const outcome = cfg.ok ? await (mode === "compose" ? compose : feature === "vision" ? see : converse)(cfg, messages, started) : { ok: false, kind: "text", text: lines("还没配置好", `原因：${cfg.error}`, `处理：${FIX_HINT}`), error: cfg.error };
 		const ms = Date.now() - started;
-		recordRequest({ ...(request.route && { route: request.route }), ...(outcome.tokens != null && { tokens: outcome.tokens }), ok: outcome.ok, kind: outcome.kind, feature, provider: cfg.provider, label: cfg.label, model: cfg.model, ms, chars: outcome.text.length, error: outcome.error });
+		if (!privateMode) recordRequest({ ...(outcome.usage && { usage:outcome.usage }), ...(request.route && { route: request.route }), ...(outcome.tokens != null && { tokens: outcome.tokens }), ok: outcome.ok, kind: outcome.kind, feature, provider: cfg.provider, label: cfg.label, model: cfg.model, ms, chars: outcome.text.length, error: outcome.error });
 		log.info(`${outcome.kind === "image" ? "绘图" : ACTION[feature]} ${cfg.label ?? "-"} ${cfg.model ?? "-"} ${outcome.ok ? "成功" : `失败：${outcome.error}`} · ${ms} 毫秒 · ${outcome.text.length} 字`);
 
-		if (outcome.ok) {
+		if (outcome.ok && ttl > 0) {
 			// 模型看不见照片就不存：存了也用不上，还占着本地存储
 			const talk = cfg.vision ? messages : stripImages(messages, IMAGE_GONE);
-			rememberConversation(session.id, [...talk, { role: "assistant", parts: [{ type: "text", text: outcome.text }] }]);
+			rememberConversation(session.id, [...talk, { role: "assistant", parts: [{ type: "text", text: outcome.text }] }], Date.now(), ttl);
 		}
 
 		const continueUrl = cfg.site || FALLBACK_SITE;

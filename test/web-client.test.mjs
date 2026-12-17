@@ -44,7 +44,7 @@ test("启动：先取一次状态（带令牌、不带 cookie），画出概览�
 	const panel = await openPanel({ args: { ...RELAY, RelayKey: secret } });
 	assert.deepEqual(panel.tabNames(), ["概览", "模型", "提示词", "接管", "设置"]);
 	assert.equal(panel.page(), "概览");
-	assert.deepEqual(panel.titles(), ["Siri 直问实验", "最近请求", "数据", "接管状态"]);
+	assert.deepEqual(panel.titles(), ["用量与费用", "对话偏好", "Siri 直问实验", "最近请求", "数据", "接管状态"]);
 	assert.equal(panel.app.querySelector("h1").textContent, "概览");
 	assert.equal(panel.calls.length, 1, "中转查不了余额，只发一次请求");
 	assert.deepEqual(panel.calls[0], { action: "state", url: "api/state", body: {}, headers: { "Content-Type": "application/json", "X-Siri-Token": "abc123" }, method: "POST", credentials: "omit" });
@@ -58,7 +58,7 @@ test("启动：先取一次状态（带令牌、不带 cookie），画出概览�
 	assert.equal(panel.barShown(), false);
 });
 
-test("概览：顶部卡片是服务商、模型、状态徽章、密钥、设置页账号名、绘图；配好了是「已就绪」，右上角是「运行中」", async () => {
+test("概览：顶部卡片是服务商、模型、状态徽章、密钥、绘图；配好了是「已就绪」，右上角是「运行中」", async () => {
 	const panel = await openPanel({ args: GROK });
 	const hero = panel.hero();
 	assert.equal(hero.querySelector(".eyebrow").textContent, "Grok");
@@ -67,7 +67,6 @@ test("概览：顶部卡片是服务商、模型、状态徽章、密钥、设�
 	assert.ok(hero.querySelector(".badge").hasClass("good"));
 	assert.equal(hero.querySelector(".banner"), null);
 	assert.equal(panel.heroValue("密钥"), "已填写 xai-…ijkl");
-	assert.equal(panel.heroValue("设置页账号名"), "grok-4.7");
 	assert.equal(panel.heroValue("绘图"), "未启用");
 	assert.equal(panel.hasHeroRow("余额"), false, "Grok 查不了余额");
 	assert.equal(panel.hasHeroRow("最近测试"), false, "还没测过");
@@ -185,7 +184,7 @@ test("概览：「最近请求」只列最近的 8 条（记录里最多存 20 �
 	assert.equal(panel.tiles()["请求"].value, "25", "「请求」是累计次数，不受记录条数限制");
 });
 
-test("概览：「接管状态」列出四类请求现在开没开（按已保存的）；点「管理」去接管页", async () => {
+test("概览：「接管状态」列出三类请求现在开没开（按已保存的）；点「管理」去接管页", async () => {
 	const panel = await openPanel({ args: { ...GROK, EnableCompose: "0" } });
 	const rows = panel.section("接管状态").findAll(element => element.hasClass("row"));
 	assert.deepEqual(
@@ -194,7 +193,6 @@ test("概览：「接管状态」列出四类请求现在开没开（按已保�
 			["视觉智能", "已开启"],
 			["写作工具", "已关闭"],
 			["Siri 对话", "已开启"],
-			["设置页账号名", "已开启"],
 		],
 	);
 	panel.cardButton("接管状态", "管理").click();
@@ -282,7 +280,6 @@ test("余额：DeepSeek 打开页面就自动查一次，点「刷新」再查�
 	assert.equal(panel.heroValue("余额"), "¥88.80");
 	assert.equal(panel.tiles()["余额"].value, "¥88.80");
 	assert.equal(panel.tiles()["余额"].note, "在上面可以刷新");
-	assert.equal(panel.heroValue("设置页账号名"), "deepseek-flash · ¥88.80");
 
 	panel.button("刷新").click();
 	assert.equal(panel.heroValue("余额"), "查询中……");
@@ -720,12 +717,12 @@ test("放弃：各份提示词的草稿和「自定义」状态都回到由内�
 
 // ---------- 接管页 ----------
 
-test("接管：四类请求各一张卡片，默认全开；每张写明识别依据、做什么、打开和关闭会怎样；当前状态那一句高亮", async () => {
+test("接管：三类请求各一张卡片，默认全开；每张写明识别依据、做什么、打开和关闭会怎样；当前状态那一句高亮", async () => {
 	const panel = await openPanel({ args: GROK });
 	panel.go("接管");
-	assert.deepEqual(panel.titles(), ["视觉智能", "写作工具", "Siri 对话", "设置页账号名"]);
+	assert.deepEqual(panel.titles(), ["视觉智能", "写作工具", "Siri 对话"]);
 	assert.match(panel.app.querySelector(".intro").textContent, /这里决定哪些请求交给你的模型。.*User-Agent.*默认全部打开，改完要点「保存」。/);
-	for (const item of describeFeatures({})) {
+	for (const item of describeFeatures({}).filter(x => x.id !== "account")) {
 		assert.equal(panel.isOn(item.name), true, item.name);
 		const card = panel.section(item.name);
 		assert.equal(card.querySelector(".hint").textContent, `识别：${item.basis}`);
@@ -736,7 +733,6 @@ test("接管：四类请求各一张卡片，默认全开；每张写明识别�
 		assert.deepEqual(panel.activeNote(item.name), [item.on], "打开着，高亮「打开：…」那一句");
 	}
 	assert.equal(panel.section("视觉智能").querySelector(".hint").textContent, "识别：请求的 User-Agent 以 VisualIntelligence 开头");
-	assert.equal(panel.section("设置页账号名").querySelector(".hint").textContent, "识别：请求账号信息的接口");
 	assert.equal(panel.barShown(), false);
 });
 
@@ -745,7 +741,6 @@ test("接管：模块参数里关掉的，面板里就是关着的，高亮「�
 	assert.equal(panel.isOn("视觉智能"), false);
 	assert.deepEqual(panel.activeNote("视觉智能"), [FEATURES.find(item => item.id === "vision").off]);
 	assert.equal(panel.isOn("写作工具"), true);
-	assert.equal(panel.isOn("设置页账号名"), false);
 	assert.equal(panel.switchOf("视觉智能").getAttribute("role"), "switch");
 });
 
@@ -772,13 +767,13 @@ test("接管：点开关只改草稿（栏里多一项）；再点回去就不�
 	panel.go("概览");
 	assert.deepEqual(
 		panel.section("接管状态").findAll(element => element.hasClass("badge")).map(element => element.textContent),
-		["已开启", "已关闭", "已开启", "已开启"],
+		["已开启", "已关闭", "已开启"],
 	);
 
-	for (const name of ["视觉智能", "Siri 对话", "设置页账号名"]) panel.toggle(name);
+	for (const name of ["视觉智能", "Siri 对话"]) panel.toggle(name);
 	panel.button("保存").click();
 	await panel.settle();
-	assert.deepEqual(readSettings(), { EnableCompose: "0", EnableVision: "0", EnableChat: "0", EnableAccount: "0" });
+	assert.deepEqual(readSettings(), { EnableCompose: "0", EnableVision: "0", EnableChat: "0" });
 	assert.deepEqual(panel.pill(), { text: "已全部关闭", tone: "warn" });
 
 	panel.toggle("Siri 对话");
@@ -841,7 +836,7 @@ test("联网搜索：中转切到 Responses / Claude 时显示卡片，Responses
 
 // ---------- 设置页 ----------
 
-test("通用设置：日志等级默认显示「警告（默认）」，选项保存的是英文等级；等待秒数、账号名有默认提示", async () => {
+test("通用设置：日志等级默认显示「警告（默认）」，选项保存的是英文等级；等待秒数有默认提示", async () => {
 	const panel = await openPanel({ args: { ...GROK, LogLevel: "" } });
 	assert.equal(panel.value("通用", "日志等级"), "警告（默认）");
 	assert.equal(panel.select("通用", "日志等级").value, "WARN");
@@ -851,7 +846,6 @@ test("通用设置：日志等级默认显示「警告（默认）」，选项�
 	assert.deepEqual(readSettings(), { LogLevel: "DEBUG" });
 	assert.equal(panel.value("通用", "日志等级"), "调试");
 	assert.equal(panel.input("通用", "最多等待（秒）").attrs.placeholder, "60");
-	assert.equal(panel.input("通用", "账号名").value, "{model} · {balance}");
 });
 
 test("维护：「恢复为模块参数」先确认，点取消什么都不做；确认后清掉保存的设置和草稿；「清除统计」同理", async () => {
