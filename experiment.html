@@ -1,0 +1,23 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Siri 直问对照测试</title>
+<style>
+body{font:16px/1.6 system-ui;background:#f2f5f9;color:#172638;max-width:780px;margin:6vh auto;padding:0 18px}small{color:#3468aa;font-weight:600;letter-spacing:.08em}h1{letter-spacing:-.04em;margin:6px 0}p{color:#516174}article,header{background:white;border-radius:20px;padding:20px;margin:14px 0}header{background:#112c44;color:white;display:flex;gap:14px;flex-wrap:wrap;justify-content:space-around}b{font-size:22px;display:block}select,button{font:inherit;padding:9px;border:1px solid #ccd9e5;border-radius:10px;background:#f5f9fc;color:#154875}label{display:flex;align-items:center;justify-content:space-between;margin-top:12px;gap:6px}strong{font-size:18px}</style>
+<small>SIRI PERSONAL　/　手机实测</small><h1>哪些问题可以直接问？</h1>
+<p>当前固定版即可测试。每次重新唤醒 Siri，分两轮说同一道题。第二轮在题目前加“问千问”。每次回答后刷新手机面板，看「最近请求」有没有新增的 Siri 对话，再在这里手动选择结果。记录只保留到本页关闭或刷新。</p>
+<header id="scores"></header><main></main><p>分母只包含已填的有效测试。若两种说法都没有新记录，请先检查连接。系统要求确认时如实记录。无需填写密钥或对话内容。</p>
+<button onclick="if(confirm('清空本页记录？')) location.reload()">重新测试</button>
+<script>
+const questions=["用一句话解释海水为什么是咸的","把「我晚五分钟到」翻译成日语","给一只橘猫起三个有趣的名字","比较一下骑车和步行通勤的优缺点","用米饭、鸡蛋和番茄设计一份晚餐"];
+const modes=["直接问","加「问千问」"];
+for(const q of questions){
+ const a=document.createElement("article");a.innerHTML="<strong>"+q+"</strong>";
+ modes.forEach((m,i)=>{const label=document.createElement("label");label.textContent=m;
+ const s=document.createElement("select");s.dataset.mode=i;
+ for(const name of ["待测","直接成功","确认后成功","无新记录","请求失败"])s.add(new Option(name));
+ s.onchange=update;label.append(s);a.append(label)});document.querySelector("main").append(a)
+}
+function update(){document.querySelector("header").innerHTML=modes.map((m,i)=>{
+ const answers=[...document.querySelectorAll('select[data-mode="'+i+'"]')].map(s=>s.selectedIndex).filter(Boolean);
+ const count=n=>answers.filter(x=>x===n).length;
+ return "<div>"+m+" · 免确认成功<b>"+count(1)+" / "+answers.length+"</b>确认后成功 "+count(2)+" 次</div>"
+}).join("")}update()
+</script></html>
