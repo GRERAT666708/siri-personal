@@ -1,16 +1,16 @@
-#!name=Siri Personal · v2.3.0
+#!name=Siri Personal · v2.4.0
 #!desc=Siri 对话统计、耗时和 Token 用量。设置 > 千问 > 反馈与申诉。请勿与其他 Siri 大模型模块同时启用。
 #!author=Siri Personal · upstream baby
 #!system=ios
 #!category=AI
-#!version=2.3.0
-#!date=2026-12-18 23:19:01
+#!version=2.4.0
+#!date=2026-12-18 23:32:23
 
 [Script]
-SiriLLM.request = type=http-request,pattern=^https:\/\/prod-yabuli\.qianwen\.com\/v1\/sessions\/(?:[\w-]+\/)?responses(?:\?.*)?$,script-path=https://raw.githubusercontent.com/GRERAT666708/siri-personal/876981c0a26d5e58d64a5463d32d9e8c71508764/scripts/SiriLLM.request.js,requires-body=true,max-size=4194304,timeout=120,engine=webview
-SiriLLM.display = type=http-response,requires-body=true,max-size=65536,pattern=^https:\/\/oauth2-open\.qianwen\.com\/gateway\/oauth2\/me(?:\?.*)?$,script-path=https://raw.githubusercontent.com/GRERAT666708/siri-personal/876981c0a26d5e58d64a5463d32d9e8c71508764/scripts/SiriLLM.display.js,timeout=30,engine=webview
-SiriLLM.image = type=http-request,pattern=^https:\/\/yabuli-sh-prod\.oss-cn-shanghai\.aliyuncs\.com\/yabuli\/image-generation\/prod\/final\/siri-llm\/[0-9a-f]+\.(?:png|jpg|webp)(?:\?.*)?$,script-path=https://raw.githubusercontent.com/GRERAT666708/siri-personal/876981c0a26d5e58d64a5463d32d9e8c71508764/scripts/SiriLLM.image.js,binary-body-mode=1,timeout=30,engine=webview
-SiriLLM.web = type=http-request,pattern=^https:\/\/oauth2-open\.qianwen\.com(?:\/gateway\/oauth\/banned(?:\?.*)?|\/siri-llm\/.*)$,script-path=https://raw.githubusercontent.com/GRERAT666708/siri-personal/876981c0a26d5e58d64a5463d32d9e8c71508764/scripts/SiriLLM.web.js,requires-body=true,max-size=262144,timeout=70,engine=webview
+SiriLLM.request = type=http-request,pattern=^https:\/\/prod-yabuli\.qianwen\.com\/v1\/sessions\/(?:[\w-]+\/)?responses(?:\?.*)?$,script-path=https://raw.githubusercontent.com/GRERAT666708/siri-personal/1b61a67a9225d673f06e6a9abe4951ecb4a75cd2/scripts/SiriLLM.request.js,requires-body=true,max-size=4194304,timeout=120,engine=webview
+SiriLLM.display = type=http-response,requires-body=true,max-size=65536,pattern=^https:\/\/oauth2-open\.qianwen\.com\/gateway\/oauth2\/me(?:\?.*)?$,script-path=https://raw.githubusercontent.com/GRERAT666708/siri-personal/1b61a67a9225d673f06e6a9abe4951ecb4a75cd2/scripts/SiriLLM.display.js,timeout=30,engine=webview
+SiriLLM.image = type=http-request,pattern=^https:\/\/yabuli-sh-prod\.oss-cn-shanghai\.aliyuncs\.com\/yabuli\/image-generation\/prod\/final\/siri-llm\/[0-9a-f]+\.(?:png|jpg|webp)(?:\?.*)?$,script-path=https://raw.githubusercontent.com/GRERAT666708/siri-personal/1b61a67a9225d673f06e6a9abe4951ecb4a75cd2/scripts/SiriLLM.image.js,binary-body-mode=1,timeout=30,engine=webview
+SiriLLM.web = type=http-request,pattern=^https:\/\/oauth2-open\.qianwen\.com(?:\/gateway\/oauth\/banned(?:\?.*)?|\/siri-llm\/.*)$,script-path=https://raw.githubusercontent.com/GRERAT666708/siri-personal/1b61a67a9225d673f06e6a9abe4951ecb4a75cd2/scripts/SiriLLM.web.js,requires-body=true,max-size=262144,timeout=70,engine=webview
 
 [MITM]
 hostname = %APPEND% prod-yabuli.qianwen.com, oauth2-open.qianwen.com, yabuli-sh-prod.oss-cn-shanghai.aliyuncs.com
