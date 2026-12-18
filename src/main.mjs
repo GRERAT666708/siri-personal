@@ -2,6 +2,7 @@ import { handleMemory, recallNotes } from "./memory.mjs";
 import { needsSearch, spoken } from "./strategy.mjs";
 import { secondsLeft } from "./budget.mjs";
 import { BLANK_REFINEMENTS, composeSystem, splitCompose } from "./compose.mjs";
+import { routeChat } from "./routing.mjs";
 import { resolveConfig } from "./config.mjs";
 import { FEATURE_NAMES, identifyFeature, isEnabled } from "./features.mjs";
 import { headerOf } from "./headers.mjs";
@@ -246,7 +247,7 @@ export async function run() {
 			return finish({});
 		}
 		const { session, messages } = openSession(globalThis.$request?.url, request.messages, ttl);
-		const cfg = resolveConfig(args);
+		let cfg = resolveConfig(args);
 		if (feature === "chat") {
 			const query = userText(request.messages);
 			const memory = args.LongMemory === "1" && !privateMode;
@@ -257,6 +258,8 @@ export async function run() {
 				const body = buildSiriBody({text:local, summary:"长期记忆", continueUrl:cfg.site || FALLBACK_SITE, session});
 				return finish({response:{status:200,headers:SSE_HEADERS,body}});
 			}
+			const hasImage = messages.some(message => message.parts.some(part => part.type === "image"));
+			cfg = routeChat(args, cfg, spokenQuery, hasImage);
 			if (cfg.ok && memory) {
 				try {
 					const notes = recallNotes(query);
@@ -264,7 +267,7 @@ export async function run() {
 				} catch { cfg.memoryError = true; }
 			}
 			if (cfg.provider === "deepseek" && cfg.serverTools) {
-				if (args.SmartSearch === "1" && !needsSearch(query)) {
+				if (!cfg.decision && args.SmartSearch === "1" && !needsSearch(spokenQuery)) {
 					delete cfg.serverTools;
 					cfg.skipped = true;
 				}
@@ -279,6 +282,7 @@ export async function run() {
 		const outcome = cfg.ok ? await (mode === "compose" ? compose : feature === "vision" ? see : converse)(cfg, messages, started) : { ok: false, kind: "text", text: lines("还没配置好", `原因：${cfg.error}`, `处理：${FIX_HINT}`), error: cfg.error };
 		const ms = Date.now() - started;
 		if (!privateMode) recordRequest({
+			...(cfg.decision && {decision:cfg.decision}),
 			...(cfg.skipped && {searchMode:"skip"}),
 			...(cfg.retry && {retry:cfg.retry}),
 			...(cfg.memoryError && {memoryError:true}),

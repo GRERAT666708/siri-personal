@@ -2,9 +2,21 @@
 
 用于 Shadowrocket 的 Siri 大模型控制面板，基于 [SirilLM/siri-llm 1.7.0](https://github.com/SirilLM/siri-llm/tree/23b18610cf9debde62db45addc9675fd23b4b366) 修改。保留上游的会话、模型配置和画图能力，可选修改千问扩展里的账号显示。
 
-## 更新至 v2.2.2
+## 更新至 v2.3.0
 
-小火箭「配置 → 模块 → 更新模块」，确认只开一个 Siri Personal，重连后从「设置 → 千问 → 反馈与申诉」重新进入。顶部应显示 Siri Personal v2.2.2。沿用原来的订阅、密钥和证书。若仍显示旧版，请稍后重试或使用[固定版本](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.2.2/Siri-Personal.sgmodule)。[回退 v2.1.1](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.1.1/Siri-Personal.sgmodule) · [回退 v2.1.0](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.1.0/Siri-Personal.sgmodule) · [回退 v2.0.0](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.0.0/Siri-Personal.sgmodule) 时旧脚本不会执行隐私模式，请谨慎操作。
+小火箭「配置 → 模块 → 更新模块」，确认只开一个 Siri Personal，重连后从「设置 → 千问 → 反馈与申诉」重新进入。顶部应显示 Siri Personal v2.3.0。沿用原来的订阅、密钥和证书。若仍显示旧版，请稍后重试或使用[固定版本](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.3.0/Siri-Personal.sgmodule)。[回退 v2.1.1](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.1.1/Siri-Personal.sgmodule) · [回退 v2.1.0](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.1.0/Siri-Personal.sgmodule) · [回退 v2.0.0](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.0.0/Siri-Personal.sgmodule) 时旧脚本不会执行隐私模式，请谨慎操作。
+
+### v2.3 自动调度与概览
+
+打开「模型 → 自动调度」，选择当前服务商的第二个模型。开关默认关闭。使用 DeepSeek 时首次开启会预填 deepseek-v4-pro，请通过「选择」核对账号可用的模型。分别点「填入日常示例」和「填入推理示例」，每次点「发送测试」核对模型名，测试按服务商规则计费。点「保存」应用到 Siri。
+
+调度在本地按当前问题的关键词和长度判断。图片、画图和已启用联网的时效问题优先走日常模型。简短回答和翻译口令走日常模型。分析、推导、调试、方案比较或至少 160 个 UTF-16 单元的长问题走推理模型。其余使用日常模型。DeepSeek 推理请求启用思考，可能增加等待时间和费用。切换到其他服务商后要重新选择其推理模型。
+
+- 「概览 → 运行」查看今日请求、累计成功率、近期平均耗时，展开「连接详情」刷新余额。近七日图可切换请求次数或已计价部分的费用估算上限。
+- 「概览 → 记录」查看最近请求中的调度原因、实际请求的模型和耗时。
+- 「概览 → 偏好」调整对话设置和查看接管状态。
+
+[回退 v2.2.2](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.2.2/Siri-Personal.sgmodule)
 
 ### v2.2.2 账号显示和口令测试
 
@@ -31,7 +43,7 @@
 
 ### v2.2 用法
 
-在「概览 → 对话偏好」选择需要的功能，点保存。新增开关默认关闭，仅对实际到达模块的 Siri 对话生效。「模型 → 测试连接」仍用于直接测试模型。
+在「概览 → 偏好」选择需要的功能，点保存。新增开关默认关闭，仅对实际到达模块的 Siri 对话生效。「模型 → 测试连接」仍用于直接测试模型。
 
 - **智能联网** 在 DeepSeek 联网搜索开启时可选。按当句关键词判断是否提供搜索工具，例如「最新新闻」会提供，「为什么海水是咸的」不提供。可能误判，追问可明确说「联网搜索」或「不要联网」。跳过搜索时仍会调用云端模型。
 - **联网失败重试** DeepSeek 网络错误、流式中断或工具被拒且剩余时间足够时，尝试一次普通问答，可能增加费用。降级回复注明未联网，详情里可查看原因。首次失败的用量可能无法统计。
@@ -71,7 +83,7 @@ https://raw.githubusercontent.com/GRERAT666708/siri-personal/main/Siri-Personal.
 
 1. 记下旧配置，停用旧版 Siri 大模型模块并保留它。新旧模块不要同时启用。
 2. 添加并启用 Siri Personal，沿用已经正常工作的 HTTPS 解密和本机证书。不要为升级重复安装证书。首次使用请先核对下方域名以及其他模块的解密规则。
-3. 重新连接小火箭，从 iOS「设置 → 千问 → 反馈与申诉」重新进入。概览中应出现「Siri 直问实验」。不要使用旧的面板标签页。
+3. 重新连接小火箭，从 iOS「设置 → 千问 → 反馈与申诉」重新进入。概览的「记录」中应出现「Siri 直问实验」。不要使用旧的面板标签页。
 4. 新旧版共用小火箭本地设置。核对模型、密钥状态与接管开关。首次使用可选 DeepSeek 和 deepseek-flash，仅启用 Siri 对话，测试连接后保存。只在自己设备上填写 API 密钥。
 5. 唤醒 Siri 说“问千问，为什么海水是咸的”，回到面板刷新记录，检查是否出现新对话、模型和耗时。测试连接成功本身无法证明 Siri 接管成功。
 

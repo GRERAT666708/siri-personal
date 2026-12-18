@@ -1,4 +1,5 @@
 import { clearPreview, memoryCommand, noteStatus, readNotes, saveNotes } from "./memory.mjs";
+import { routeChat } from "./routing.mjs";
 import { describeAccount } from "./account.mjs";
 import { summarizeDays } from "./usage.mjs";
 import { ARGUMENTS } from "./arguments.mjs";
@@ -201,6 +202,11 @@ function save({ set = {}, remove = [] }) {
 	if (errors.length > 0) throw new ApiError(errors.map(item => item.error).join("\n"));
 	if (!Array.isArray(remove) || remove.some(name => !isSettingName(name))) throw new ApiError("要恢复的设置项不对。");
 	const next = {...loadArgs(),...values};
+	for (const name of remove) delete next[name];
+	if (next.AutoRoute === "1" && next.RouteProvider === resolveProviderName(next.Provider || DEFAULT_PROVIDER)) {
+		if (!next.DeepModel) throw new ApiError("请选择推理模型");
+		if (resolveConfig(next).model === next.DeepModel) throw new ApiError("请为推理选择另一个模型");
+	}
 	if (next.DisplayMode === "custom" && !next.DisplayName?.trim()) throw new ApiError("请填写显示名");
 	const current = saveSettings({ set: values, remove });
 	if (current.PrivateMode==="1" || current.LongMemory!=="1" || current.PreviewSpeech!=="1") clearPreview();
@@ -213,12 +219,13 @@ function save({ set = {}, remove = [] }) {
  * @returns {Promise<object>} { ok, label, model, ms, reply | error }
  */
 async function test({ values, prompt }) {
-	const cfg = resolveConfig(draftArgs(values));
-	if (!cfg.ok) return { ok: false, error: plain(cfg.error) };
+	const args = draftArgs(values);
 	const text = typeof prompt === "string" ? prompt.trim().slice(0, 2000) : "";
+	const cfg = routeChat(args, resolveConfig(args), text);
+	if (!cfg.ok) return { ok: false, error: plain(cfg.error) };
 	const { reply, sources, ...result } = await testModel(cfg, { ...(text && { text }), timeout: Math.min(cfg.timeout, WAIT.test) });
 	if (loadArgs().PrivateMode !== "1") recordTest(result);
-	return { ok: result.ok, label: cfg.label, model: cfg.model, ms: result.ms, ...(result.ok ? { reply, ...(sources && { sources }) } : { error: result.error }) };
+	return { ok: result.ok, ...(cfg.decision && {decision:cfg.decision}), label: cfg.label, model: cfg.model, ms: result.ms, ...(result.ok ? { reply, ...(sources && { sources }) } : { error: result.error }) };
 }
 
 /**

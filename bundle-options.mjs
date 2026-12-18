@@ -1,3 +1,4 @@
+import { packStyle } from "./pack-style.mjs";
 import { readFileSync } from "node:fs";
 
 const { version } = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"));
@@ -16,6 +17,7 @@ export const bundleOptions = {
 	},
 	outdir: "dist",
 	bundle: true,
+	plugins: [packStyle],
 	// Surge 把脚本当普通脚本执行（不是 ES 模块），所以打成自执行函数
 	format: "iife",
 	// 取 util 的通用入口，不会带进 Node 专用的 node-fetch

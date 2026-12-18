@@ -17,6 +17,7 @@ for (const [day,n] of [5,7,3,6,9,4,11].entries()) {
 	}
 }
 const data = buildView();
+Object.assign(data.values, {AutoRoute:"1",RouteProvider:"deepseek",DeepModel:"deepseek-v4-pro"});
 data.version = JSON.parse(readFileSync("package.json","utf8")).version;
 data.status.balance = "模拟数据";
 const preview = '<script>window.fetch=async url=>({status:200,json:async()=>url==="api/state"?'+JSON.stringify(data).replaceAll("<","\\u003c")+':{ok:false,error:"离线预览，不能保存设置或连接服务商"}})</script>';

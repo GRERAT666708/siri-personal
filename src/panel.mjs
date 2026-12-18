@@ -121,6 +121,7 @@ export async function runPanel() {
  */
 export const describeEntry = entry => ({
 	when: stamp(entry.t),
+	...(entry.decision && {decision:entry.decision}),
 	...(entry.usage && { usage: entry.usage }),
 	...(entry.cost && { cost: entry.cost }),
 	...(entry.retry && {retry:entry.retry}), ...(entry.memoryError && {memoryError:true}),

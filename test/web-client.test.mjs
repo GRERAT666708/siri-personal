@@ -279,7 +279,7 @@ test("余额：DeepSeek 打开页面就自动查一次，点「刷新」再查�
 	);
 	assert.equal(panel.heroValue("余额"), "¥88.80");
 	assert.equal(panel.tiles()["余额"].value, "¥88.80");
-	assert.equal(panel.tiles()["余额"].note, "在上面可以刷新");
+	assert.equal(panel.tiles()["余额"].note, "在运行页刷新");
 
 	panel.button("刷新").click();
 	assert.equal(panel.heroValue("余额"), "查询中……");
@@ -932,7 +932,7 @@ test("换页：草稿不会丢，标题和高亮的标签跟着变；只画当�
 	panel.go("模型");
 	assert.equal(panel.page(), "模型");
 	assert.equal(panel.app.querySelector("h1").textContent, "模型");
-	assert.deepEqual(panel.titles(), ["对话模型", "测试连接", "绘图"]);
+	assert.deepEqual(panel.titles(), ["对话模型", "自动调度", "测试连接", "绘图"]);
 	assert.equal(panel.barCount(), "1 项未保存", "草稿还在");
 	assert.equal(panel.tabNames().length, 5);
 
@@ -1045,4 +1045,21 @@ test("接管页选择自定义名称，保存后可恢复原账号",async()=>{
 	panel.button("保存").click();
 	await panel.settle();
 	assert.equal(readSettings().DisplayMode,"original");
+});
+
+test("概览切换费用和偏好，自动调度可选择推理模型并保存", async () => {
+	const panel = await openPanel({args:RELAY});
+	panel.button("费用").click();
+	assert.match(panel.section("用量与费用").textContent,/估算上限/);
+	panel.button("偏好").click();
+	panel.go("模型");
+	panel.toggle("自动调度");
+	panel.type(panel.input("自动调度","推理模型"),"model-2");
+	panel.button("填入推理示例").click();
+	assert.match(panel.area("测试连接").value,/分析/);
+	panel.button("保存").click();
+	await panel.settle();
+	assert.equal(readSettings().RouteProvider,"relay");
+	assert.equal(readSettings().AutoRoute,"1");
+	assert.equal(readSettings().DeepModel,"model-2");
 });

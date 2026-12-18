@@ -70,30 +70,11 @@ export function client(boot) {
 
 	// ---------- 图标（线条风格，颜色跟随文字） ----------
 
-	const ICONS = {
-		home: [["path", { d: "M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" }], ["polyline", { points: "9 22 9 12 15 12 15 22" }]],
-		cpu: [["rect", { x: 4, y: 4, width: 16, height: 16, rx: 2 }], ["rect", { x: 9, y: 9, width: 6, height: 6 }], ["path", { d: "M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3" }]],
-		text: [["path", { d: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" }], ["polyline", { points: "14 2 14 8 20 8" }], ["path", { d: "M16 13H8M16 17H8M10 9H8" }]],
-		toggle: [["rect", { x: 1, y: 5, width: 22, height: 14, rx: 7 }], ["circle", { cx: 16, cy: 12, r: 3 }]],
-		sliders: [["path", { d: "M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" }]],
-		message: [["path", { "fill-rule": "evenodd", fill: "currentColor", stroke: "none", d: "M12 3.8c4.97 0 9 3.36 9 7.5 0 4.14-4.03 7.5-9 7.5-1.26 0-2.46-.22-3.55-.61L3.4 20.2l1.68-4.73A6.83 6.83 0 0 1 3 11.3c0-4.14 4.03-7.5 9-7.5Zm-3.4 6.35a1.15 1.15 0 1 0 0 2.3 1.15 1.15 0 0 0 0-2.3Zm3.4 0a1.15 1.15 0 1 0 0 2.3 1.15 1.15 0 0 0 0-2.3Zm3.4 0a1.15 1.15 0 1 0 0 2.3 1.15 1.15 0 0 0 0-2.3Z" }]],
-		pen: [["path", { fill: "currentColor", stroke: "none", d: "M16.6 3.6l3.8 3.8-1.5 1.5-3.8-3.8 1.5-1.5ZM14.1 6.1l3.8 3.8-8.1 8.1-5.2 1.2 1.2-5.2 8.3-7.9ZM11.5 18.7h8a.95.95 0 0 1 0 1.9h-8a.95.95 0 0 1 0-1.9Z" }]],
-		eye: [["path", { "fill-rule": "evenodd", fill: "currentColor", stroke: "none", d: "M2 12C5.5 5.5 18.5 5.5 22 12 18.5 18.5 5.5 18.5 2 12Zm10-3.9a3.9 3.9 0 1 0 0 7.8 3.9 3.9 0 0 0 0-7.8Zm0 1.8a2.1 2.1 0 1 1 0 4.2 2.1 2.1 0 0 1 0-4.2Z" }]],
-		user: [["circle", { cx: 12, cy: 7.8, r: 4, fill: "currentColor", stroke: "none" }], ["path", { fill: "currentColor", stroke: "none", d: "M12 13.4c4.4 0 7.8 1.8 7.8 5.2 0 .9-.7 1.6-1.6 1.6H5.8c-.9 0-1.6-.7-1.6-1.6 0-3.4 3.4-5.2 7.8-5.2Z" }]],
-		model_gemini: [["path", { fill: "currentColor", stroke: "none", d: "M12 .9C12 8.7 8.7 12 .9 12 8.7 12 12 15.3 12 23.1 12 15.3 15.3 12 23.1 12 15.3 12 12 8.7 12 .9Z" }]],
-		model_openai: [["path", { "stroke-width": 1.92, d: "M9.15 13.65L9.15 6.81A4.28 4.28 0 0 1 17.53 5.63M9.15 10.35L15.07 6.94A4.28 4.28 0 0 1 20.28 13.61M12 8.71L17.92 12.13A4.28 4.28 0 0 1 14.75 19.98M14.85 10.35L14.85 17.19A4.28 4.28 0 0 1 6.47 18.37M14.85 13.65L8.93 17.06A4.28 4.28 0 0 1 3.72 10.39M12 15.29L6.08 11.87A4.28 4.28 0 0 1 9.25 4.02" }]],
-		model_claude: [["circle", { cx: 12, cy: 12, r: 2.55, fill: "currentColor", stroke: "none" }], ["path", { "stroke-width": 2.05, d: "M12 10.3L12 1.3M12.82 10.51L16.22 4.39M13.44 11.1L20.9 6.44M13.7 11.91L20.49 11.56M13.53 12.75L21.53 16.65M12.93 13.43L16.79 19.38M12.06 13.7L12.37 22.69M11.2 13.5L7.96 19.59M10.57 12.93L3.19 17.72M10.3 12.06L3.31 12.3M10.5 11.2L2.82 7.12M11.12 10.54L7.57 4.63" }]],
-		model_grok: [["path", { "stroke-width": 2.22, d: "M5.36 16.65A8.1 8.1 0 0 1 16.41 5.21M18.64 7.35A8.1 8.1 0 0 1 7.59 18.79" }], ["path", { fill: "currentColor", stroke: "none", d: "M2.1 21.9L11.02 11.22 21.9 2.1 12.98 12.78Z" }]],
-		model_deepseek: [["path", { "fill-rule": "evenodd", fill: "currentColor", stroke: "none", d: "M8.47 9.83C10.63 5.27 15.99 3.68 20.32 5.73C23.29 7.21 23.74 10.75 21.92 13.71C19.64 17.36 14.62 18.73 10.29 17.13C7.1 15.88 4.93 13.25 4.13 10.06C2.77 10.97 1.4 11.2 0.6 10.52C1.28 8.69 2.65 7.55 4.13 7.33C3.22 5.73 2.99 4.13 3.56 2.88C5.27 3.56 6.3 5.16 6.41 7.1C6.53 8.69 7.33 9.95 8.47 9.83ZM14.39 16.45C13.48 19.41 11.43 21.01 9.49 21.12C10.4 19.18 11.2 17.59 11.66 15.99ZM9.93 13.68L10.82 14.36L11.78 14.93L12.79 15.36L13.85 15.66L14.93 15.82L16.03 15.83L17.12 15.69L18.19 15.41L19.23 14.98L20.22 14.43L21.16 13.75L22.04 12.95L21.79 12.64L20.81 13.22L19.83 13.68L18.85 14.03L17.88 14.29L16.91 14.46L15.95 14.55L15 14.56L14.05 14.49L13.09 14.34L12.12 14.09L11.16 13.74L10.2 13.29ZM18.73 8.01a1.14 1.14 0 1 0 0 2.28 1.14 1.14 0 0 0 0 -2.28Z" }]],
-		model_generic: [["polyline", { points: "4.2 6.8 10.6 12 4.2 17.2", "stroke-width": 2.6 }], ["line", { x1: 12.6, y1: 17.2, x2: 20, y2: 17.2, "stroke-width": 2.6 }]],
-		alert: [["path", { d: "M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" }], ["path", { d: "M12 9v4M12 17h.01" }]],
-		chevron: [["polyline", { points: "9 18 15 12 9 6" }]],
-		bolt: [["polygon", { points: "13 2 3 14 12 14 11 22 21 10 12 10 13 2" }]],
-	};
+	const ICONS = boot.icons;
 
 	/** 画一个图标。size 是边长（像素） */
 	const icon = (name, size) =>
-		svg("svg", { viewBox: "0 0 24 24", width: size || 20, height: size || 20, fill: "none", stroke: "currentColor", "stroke-width": 1.8, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", class: "ic" }, ...ICONS[name].map(([tag, attrs]) => svg(tag, attrs)));
+		svg("svg", { viewBox: "0 0 24 24", width: size || 20, height: size || 20, fill: "none", stroke: "currentColor", "stroke-width": 1.8, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", class: "ic" }, ...(ICONS?.[name] ?? []).map(([tag, attrs]) => svg(tag, attrs)));
 
 	/** 细长的进度条：宽度写成百分比，放在 SVG 的属性里 */
 	const meter = (percent, tone) =>
@@ -357,10 +338,21 @@ export function client(boot) {
 
 	/** 测试结果（概览和模型页共用） */
 	const testResultRow = result => {
-		const meta = [result.ok ? "成功" : "失败", result.ms === undefined ? "" : seconds(result.ms), result.sources ? result.sources + " 条来源" : "", result.label ? result.label + SEP + result.model : ""].filter(Boolean).join(SEP);
+		const meta = [result.ok ? "成功" : "失败", result.decision, result.ms === undefined ? "" : seconds(result.ms), result.sources ? result.sources + " 条来源" : "", result.label ? result.label + SEP + result.model : ""].filter(Boolean).join(SEP);
 		return resultRow({ ok: result.ok, meta, body: result.ok ? result.reply || "（模型没有返回内容）" : result.error });
 	};
 
+	const dashboardSections = [
+		["home","运行",["hero","activity"]],
+		["logs","记录",["history","lab","stats"]],
+		["options","偏好",["personal","takeover"]]
+	];
+	const dashboard = () => h("div",{class:"dashboard-nav"},
+		segmented(dashboardSections.map(([value,label])=>({value,label})),ui.section || "home",section=>{
+			ui.section = section;
+			renderPage();
+		}));
+	const routingOn = read => read("AutoRoute")==="1" && read("RouteProvider")===read("Provider");
 	const heroCard = () => {
 		const { config, status } = view;
 		const item = savedProvider();
@@ -375,7 +367,13 @@ export function client(boot) {
 			{},
 			h("div", { class: "hero" }, modelChip(item, config), grow(h("p", { class: "eyebrow" }, config.label || "还没选好服务商"), h("p", { class: "big" }, config.model || "没有模型")), badge(config.ok ? "已就绪" : "未配置", config.ok ? "good" : "bad")),
 			config.ok ? null : h("div", { class: "banner bad" }, icon("alert", 18), h("span", {}, config.error)),
-			list(rows),
+			h("div",{class:"snapshot"},[
+				["今日请求",comma(view.activity.today.calls)],
+				["累计成功率",view.stats.rate === null ? "—" : view.stats.rate+"%"],
+				["近期均耗时",view.stats.average || "—"]
+			].map(([title,value])=>h("div",{},h("span",{},title),h("strong",{},value)))),
+			row(grow(label("自动调度"),h("p",{class:"hint"},routingOn(saved) ? "推理 · "+saved("DeepModel") : "使用日常模型")),linkButton("配置",()=>go("models"))),
+			h("details",{class:"connections"},h("summary",{},"连接详情"+(status.balance ? SEP+status.balance : "")),list(rows)),
 			actionRow(button({ text: "测试连接", primary: true, busy: ui.testBusy, onclick: runTest }), button({ text: "模型设置", onclick: () => go("models") })),
 			ui.testBusy ? wait("正在等待模型回答，最多 50 秒。") : ui.testResult ? testResultRow(ui.testResult) : null,
 		);
@@ -393,7 +391,7 @@ export function client(boot) {
 				{ class: "stats" },
 				tile("成功率", rate === null ? "—" : rate + "%", stats.total ? "成功 " + stats.ok + " 次" + SEP + "失败 " + stats.fail + " 次" : "还没有请求", rate === null ? null : meter(rate, rate >= 90 ? "good" : rate >= 60 ? "warn" : "bad")),
 				tile("请求", String(stats.total), "原样交给千问 " + stats.passed + " 次"),
-				tile("余额", status.balance || "—", status.balanceSupported ? "在上面可以刷新" : "这家服务商查不了"),
+				tile("余额", status.balance || "—", status.balanceSupported ? "在运行页刷新" : "这家服务商查不了"),
 				tile("平均耗时", stats.average || "—", "最近成功的请求"),
 			),
 		);
@@ -438,7 +436,9 @@ export function client(boot) {
 		const period = ui.period || "today";
 		const a = view.activity[period];
 		const trend = view.activity.trend;
-		const max = Math.max(1, ...trend.map(d => d.calls));
+		const fees = ui.chart === "cost";
+		const amount = day => fees ? day.cost : day.calls;
+		const max = Math.max(0.000001,...trend.map(amount));
 		const metric = (name,value) => h("div",{},h("span",{},name),h("strong",{},value));
 		return card({ title:"用量与费用", hint:"北京时间 · 不含放行和面板测试", action:linkButton("刷新", reloadStatus) },
 			h("div",{class:"period"},segmented(choices([["today","今日"],["week","本周"],["month","本月"]]),period,value => {
@@ -453,10 +453,14 @@ export function client(boot) {
 			h("div",{class:"bill"},h("span",{},"DeepSeek 费用估算"),h("strong",{},money(a.priced ? a : null))),
 			h("details",{class:"coverage"},h("summary",{},a.reports+" 条有用量 · "+a.split+" 条有明细 · "+a.priced+" 条可估价"),
 				foot("按 Flash 或 V4 Pro 的空闲与高峰单价给出区间。缓存命中未知时按全命中到全未命中估算。不含搜索、绘图和重试等额外费用。旧版仅能补入留存记录，实际金额见账单。")),
-			h("div",{class:"trend"},h("p",{class:"sublabel"},"近七日请求次数"),
-				h("div",{class:"days"},trend.map(d => h("div",{},h("b",{},String(d.calls)),
+			h("div",{class:"trend"},row(grow(label("近七日")),segmented(choices([["calls","请求"],["cost","费用"]]),ui.chart || "calls",value=>{
+					ui.chart=value;
+					renderOne("activity");
+				})),
+				fees && foot("每日估算上限（元） · 横线表示缺少计价数据"),
+				h("div",{class:"days"},trend.map(d => h("div",{},h("b",{},fees ? (d.cost == null ? "—" : Number(d.cost.toPrecision(2)).toString()) : String(d.calls)),
 					svg("svg",{viewBox:"0 0 26 50",width:26,height:50,"aria-hidden":"true"},
-						svg("rect",{y:50-48*d.calls/max,width:26,height:48*d.calls/max,rx:4,fill:"currentColor"})),
+						svg("rect",{y:50-48*amount(d)/max,width:26,height:48*amount(d)/max,rx:4,fill:"currentColor"})),
 					h("span",{},d.label))))));
 	};
 
@@ -499,7 +503,7 @@ export function client(boot) {
 	const logRow = entry => {
 		const tone = entry.pass ? "muted" : entry.ok ? "good" : "bad";
 		const name = featureName(entry.feature) + (entry.kind === "image" ? SEP + "绘图" : "");
-		const detail = entry.pass ? [entry.when, "原样交给千问"] : [entry.when, routes[entry.route], entry.seconds, entry.chars ? entry.chars + " 字" : "", entry.model];
+		const detail = entry.pass ? [entry.when, "原样交给千问"] : [entry.when, entry.decision, routes[entry.route], entry.seconds, entry.chars ? entry.chars + " 字" : "", entry.model];
 		return h(
 			"div",
 			{ class: "row log" },
@@ -578,7 +582,7 @@ export function client(boot) {
 			textRow({ title: "名称", name: field("Name"), placeholder: "给它起个名字", onedit: rename }),
 			selectRow({ title: "接口格式", name: field("Format"), options: view.formats.map(entry => ({ value: entry.id, label: entry.label })), fallback: "openai", after: () => renderOne("model") }),
 			textRow({ title: "地址", name: field("URL"), placeholder: info.urlPlaceholder }),
-			textRow({ title: info.modelTitle, name: field("Model"), placeholder: "必填", after: item.format === "azure" ? null : linkButton("选择", () => pickModel("chat")) }),
+			textRow({ title: info.modelTitle, name: field("Model"), onedit:()=>renderOne("routing"), placeholder: "必填", after: item.format === "azure" ? null : linkButton("选择", () => pickModel("chat")) }),
 			secretRow("密钥", item),
 			clearKeyRow(item, "model"),
 			h(
@@ -636,6 +640,31 @@ export function client(boot) {
 		return group("对话模型", rows, info.note + (open ? "\n「长度字段」只在设置了回答长度上限时才会用到。" : ""), MODEL_HINT);
 	};
 
+	const routingCard = () => {
+		const item = provider();
+		const active = routingOn(val);
+		const toggle = switchControl(active,"自动调度",enabled=>{
+			if (enabled && val("RouteProvider") !== item.id) {
+				edit("RouteProvider",item.id);
+				edit("DeepModel",item.id === "deepseek" ? "deepseek-v4-pro" : "");
+			}
+			edit("AutoRoute",enabled ? "1" : "0");
+			renderOne("routing");
+		});
+		return card({title:"自动调度",hint:"同一服务商内按问题切换",action:toggle},
+			active && list([
+				staticRow("日常模型",val(modelName(item)) || item.model || "待填写"),
+				textRow({title:"推理模型",name:"DeepModel",placeholder:"填写模型 ID",after:linkButton("选择",()=>pickModel("deep"))})
+			]),
+			active && foot("分析、编程、方案比较或 160 字以上的问题使用推理模型。图片和联网优先用日常模型。推理费用可能更高。"),
+			active && actionRow(linkButton("填入日常示例",()=>trial("用一句话介绍彩虹")), linkButton("填入推理示例",()=>trial("分析彩虹形成的原因"))));
+	};
+	function trial(prompt) {
+		ui.testText = prompt;
+		ui.testResult = null;
+		renderOne("test");
+		slots.get("test")?.scrollIntoView?.({block:"center"});
+	}
 	const modelCard = () => {
 		const item = provider();
 		if (item.custom) return customCard(item);
@@ -661,7 +690,7 @@ export function client(boot) {
 				),
 			);
 		}
-		rows.push(textRow({ title: "模型", name: modelName(item), placeholder: item.model || "必填", after: linkButton("选择", () => pickModel("chat")) }));
+		rows.push(textRow({ title: "模型", name: modelName(item), onedit:()=>renderOne("routing"), placeholder: item.model || "必填", after: linkButton("选择", () => pickModel("chat")) }));
 		rows.push(secretRow("密钥", item), clearKeyRow(item, "model"));
 		return group("对话模型", rows, item.relay ? "自己搭的中转不需要密钥时，密钥可以留空。\n地址写到 /v1 为止，只写域名会自动补上 /v1。" : "密钥在服务商的开发者平台创建。\n网页版订阅的登录用不了。", MODEL_HINT);
 	};
@@ -689,7 +718,7 @@ export function client(boot) {
 			if (ui.drawBusy) rows.push(wait("正在等待画图，最多 55 秒。"));
 			else if (ui.drawResult) {
 				const result = ui.drawResult;
-				const meta = [result.ok ? "成功" : "失败", result.ms === undefined ? "" : seconds(result.ms), result.label ? result.label + SEP + result.model : "", result.ok ? result.width + "×" + result.height + SEP + Math.round(result.size / 1024) + " KB" : ""].filter(Boolean).join(SEP);
+				const meta = [result.ok ? "成功" : "失败", result.decision, result.ms === undefined ? "" : seconds(result.ms), result.label ? result.label + SEP + result.model : "", result.ok ? result.width + "×" + result.height + SEP + Math.round(result.size / 1024) + " KB" : ""].filter(Boolean).join(SEP);
 				rows.push(resultRow({ ok: result.ok, meta, body: result.ok ? "" : result.error, image: result.ok ? "data:" + result.mime + ";base64," + result.b64 : null }));
 			}
 		}
@@ -953,13 +982,13 @@ export function client(boot) {
 	],"保存后重新进入千问扩展。余额查询失败仅显示模型。");
 	const PAGES = [
 		{ id: "overview", label: "概览", glyph: "home", cards: ["hero", "activity", "personal", "lab", "history", "stats", "takeover"] },
-		{ id: "models", label: "模型", glyph: "cpu", cards: ["model", "search", "test", "image"] },
+		{ id: "models", label: "模型", glyph: "cpu", cards: ["model", "routing", "search", "test", "image"] },
 		{ id: "prompts", label: "提示词", glyph: "text", cards: ["memory", "prompt:SystemPrompt", "prompt:ComposePrompt", "prompt:VisionPrompt"] },
 		{ id: "features", label: "接管", glyph: "toggle", cards: ["intro", "feature:vision", "feature:compose", "feature:chat","display"] },
 		{ id: "settings", label: "设置", glyph: "sliders", cards: ["look", "general", "maintenance", "about"] },
 	];
 
-	const BUILDERS = { display:displayCard, memory:memoryCard, hero: heroCard, personal:personalCard, activity:activityCard, lab: labCard, stats: statsCard, takeover: takeoverCard, history: historyCard, model: modelCard, search: searchCard, test: testCard, image: imageCard, intro: introCard, look: lookCard, general: generalCard, maintenance: maintenanceCard, about: aboutCard };
+	const BUILDERS = { routing:routingCard, display:displayCard, memory:memoryCard, hero: heroCard, personal:personalCard, activity:activityCard, lab: labCard, stats: statsCard, takeover: takeoverCard, history: historyCard, model: modelCard, search: searchCard, test: testCard, image: imageCard, intro: introCard, look: lookCard, general: generalCard, maintenance: maintenanceCard, about: aboutCard };
 
 	/** 按 id 生成一张卡片 */
 	const build = id => {
@@ -1017,11 +1046,14 @@ export function client(boot) {
 	/** 重画当前页面里的全部卡片（服务商这类会改变页面结构的选项变化时用） */
 	function renderPage() {
 		slots.clear();
+		const overview = ui.page === "overview";
+		const visible = dashboardSections.find(section=>section[0] === (ui.section || "home"))[2];
 		chrome.page.replaceChildren(
+			...(overview ? [dashboard()] : []),
 			...PAGES.find(item => item.id === ui.page).cards.flatMap(id => {
 				const node = build(id);
 				if (!node) return [];
-				const slot = h("div", { class: "slot" }, node);
+				const slot = h("div", { class: "slot slot-"+id, hidden:overview && !visible.includes(id) }, node);
 				slots.set(id, slot);
 				return [slot];
 			}),
@@ -1035,6 +1067,7 @@ export function client(boot) {
 
 	/** 换到另一个页面。草稿不受影响 */
 	function go(id) {
+		if (id === "overview") ui.section = "home";
 		ui.page = id;
 		renderChrome();
 		renderPage();
@@ -1142,7 +1175,7 @@ export function client(boot) {
 		ui.testResult = null;
 		renderOne("hero");
 		renderOne("test");
-		ui.testResult = await api("test", { values: draft, prompt: ui.testText });
+		ui.testResult = await api("test", { values: draft, prompt: ui.page === "models" ? ui.testText : "" });
 		ui.testBusy = false;
 		renderOne("hero");
 		renderOne("test");
@@ -1210,7 +1243,7 @@ export function client(boot) {
 	 * 选对话模型时，名字看起来不是对话的（嵌入、语音、画图……）默认藏起来，列表最后有一行可以展开。
 	 */
 	async function pickModel(target) {
-		const name = target === "image" ? "ImageModel" : modelName(provider());
+		const name = target === "deep" ? "DeepModel" : target === "image" ? "ImageModel" : modelName(provider());
 		const sheet = { target, query: "", models: [], hidden: [], showAll: false };
 		ui.sheet = sheet;
 		const items = h("div", { class: "list boxed" });
@@ -1245,6 +1278,7 @@ export function client(boot) {
 									edit(name, id);
 									closeSheet();
 									renderOne(target === "image" ? "image" : "model");
+									renderOne("routing");
 								},
 							},
 							id,

@@ -145,7 +145,10 @@ RULES.VisionPrompt = raw => {
 // 接管项的开关，和联网搜索的开关
 for (const { arg } of FEATURES) RULES[arg] = toggle;
 RULES.WebSearch = toggle;
-export const PERSONAL_DEFAULTS = {DisplayMode:"original", DisplayName:"", PreviewSpeech:"0", LongMemory:"0", SmartSearch:"0", SearchFallback:"0", Spoken:"0", DeepSeekStream:"0", PrivateMode:"0", MemoryMinutes:"60", VoiceStyle:"default", ReplyLength:"auto"};
+export const PERSONAL_DEFAULTS = {AutoRoute:"0", DeepModel:"", RouteProvider:"", DisplayMode:"original", DisplayName:"", PreviewSpeech:"0", LongMemory:"0", SmartSearch:"0", SearchFallback:"0", Spoken:"0", DeepSeekStream:"0", PrivateMode:"0", MemoryMinutes:"60", VoiceStyle:"default", ReplyLength:"auto"};
+RULES.AutoRoute = toggle;
+RULES.RouteProvider = raw => singleLine(raw,"调度服务商",64);
+RULES.DeepModel = model("推理模型");
 RULES.DeepSeekStream = toggle;
 RULES.PrivateMode = toggle;
 RULES.PreviewSpeech = toggle;

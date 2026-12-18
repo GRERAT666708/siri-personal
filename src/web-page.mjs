@@ -1,3 +1,4 @@
+import { ICONS } from "./web-symbols.mjs";
 import { APP } from "./platform.mjs";
 import { client } from "./web-client.mjs";
 import { glass } from "./web-glass.mjs";
@@ -91,7 +92,7 @@ export function renderPanelPage({ token, nonce }) {
 	return shell({
 		nonce,
 		body: '<div id="app"></div>\n<div id="layer"></div>',
-		script: `<script nonce="${nonce}">(${glass.toString()})();</script>\n<script nonce="${nonce}">(${client.toString()})(${JSON.stringify({ token, app: APP })});</script>`,
+		script: `<script nonce="${nonce}">(${glass.toString()})();</script>\n<script nonce="${nonce}">(${client.toString()})(${JSON.stringify({ token, app: APP, icons: ICONS })});</script>`,
 	});
 }
 

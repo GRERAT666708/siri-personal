@@ -502,3 +502,39 @@ test("转写预览需要主动开启，关闭后清除，测试口令不写入�
 	await say("记住我的密码是测试");
 	assert.equal((await post("memory")).last.preview,undefined);
 });
+
+test("Shadowrocket 自动调度按本次提问选择模型，联网请求优先，设置不被覆盖", async () => {
+	const env = createShadowrocket();
+	const settings = {
+		Provider:"deepseek", DeepSeekKey:"mock", WebSearch:"1", SmartSearch:"1",
+		AutoRoute:"1", RouteProvider:"deepseek", DeepModel:"deepseek-v4-pro"
+	};
+	saveSettings(env, settings);
+	const calls = [];
+	env.globals.$httpClient.post = (req, callback) => {
+		calls.push(JSON.parse(req.body));
+		callback(null,{status:200,headers:{}},JSON.stringify(openaiReply("回答")));
+	};
+	async function say(text) {
+		const body = JSON.stringify(siriBody([{type:"text",text}]));
+		await run(env,"SiriLLM.request.js",{body});
+		return JSON.parse(env.store.get("SiriLLM")).last;
+	}
+	assert.equal((await say("用一句话介绍彩虹")).decision,"日常问答");
+	assert.equal(calls[0].model,"deepseek-flash");
+	assert.equal(calls[0].tools,undefined);
+	const deep = await say("问千问，分析彩虹形成的原因");
+	assert.equal(deep.decision,"复杂分析");
+	assert.equal(deep.model,"deepseek-v4-pro");
+	assert.equal(calls[1].model,deep.model);
+	assert.equal(calls[1].thinking.type,"enabled");
+	assert.equal(calls[1].tools,undefined);
+	assert.equal((await say("联网搜索并分析最新新闻")).decision,"联网优先");
+	assert.equal(calls[2].model,"deepseek-flash");
+	assert.ok(calls[2].tools.length);
+	assert.deepEqual(JSON.parse(env.store.get("SiriLLMSettings")),settings);
+	saveSettings(env,{...settings,AutoRoute:"0"});
+	assert.equal((await say("分析彩虹形成的原因")).decision,undefined);
+	assert.equal(calls[3].model,"deepseek-flash");
+	assert.equal(calls.length,4);
+});

@@ -70,7 +70,9 @@ export function summarizeDays(state, now = Date.now()) {
 	const trend = Array.from({length:7},(_,i) => {
 		const day = today - 6 + i;
 		const d = new Date(day * DAY);
-		return {label:(d.getUTCMonth()+1)+"/"+d.getUTCDate(), calls:days[day]?.calls ?? 0};
+		const bucket = days[day] ?? empty();
+		return {label:(d.getUTCMonth()+1)+"/"+d.getUTCDate(), calls:bucket.calls,
+			cost:bucket.priced ? bucket.high : null};
 	});
 	return {today:sum(today), week:sum(today - (date.getUTCDay()+6)%7), month:sum(today-date.getUTCDate()+1), trend};
 }
