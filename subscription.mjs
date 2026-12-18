@@ -12,12 +12,13 @@ const {version} = JSON.parse(readFileSync("package.json","utf8"));
 const date = git("show","-s","--format=%ci",sha).slice(0,19);
 const scriptBase = "https://raw.githubusercontent.com/"+repo+"/"+sha+"/scripts";
 const content = renderShadowrocket({version, date, scriptBase})
-  .replace(/^SiriLLM\.account = .*\n/m, "")
+  .replace(/^SiriLLM\.account = type=http-request,(.*)$/m, (_,options) =>
+    "SiriLLM.display = type=http-response,requires-body=true,max-size=65536,"+options.replace("SiriLLM.account.js","SiriLLM.display.js"))
   .replace(/^#!name=.*/m, "#!name=Siri Personal · v" + version)
   .replace(/^#!desc=.*/m, "#!desc=Siri 对话统计、耗时和 Token 用量。设置 > 千问 > 反馈与申诉。请勿与其他 Siri 大模型模块同时启用。")
   .replace(/^#!author=.*/m, "#!author=Siri Personal · upstream baby");
-assert.equal([...content.matchAll(/script-path=/g)].length,3);
-for(const part of ["request","web","image"]){
+assert.equal([...content.matchAll(/script-path=/g)].length,4);
+for(const part of ["request","web","image","display"]){
   const file = "SiriLLM."+part+".js";
   assert.ok(content.includes("script-path="+scriptBase+"/"+file+","));
   assert.equal(git("show",sha+":scripts/"+file),readFileSync("scripts/"+file,"utf8").trim());

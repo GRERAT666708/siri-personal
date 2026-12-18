@@ -5,6 +5,7 @@ import {bundleOptions} from "./bundle-options.mjs";
 
 const entryPoints = Object.fromEntries(Object.entries(bundleOptions.entryPoints)
   .filter(([key]) => /\.(web|request|image)$/.test(key)));
+entryPoints["SiriLLM.display"] = "src/display.entry.mjs";
 await build({...bundleOptions, outdir:"scripts", entryPoints});
 const checks = Object.keys(entryPoints).sort().map(key => {
   const name = key + ".js";

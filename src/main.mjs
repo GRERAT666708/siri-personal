@@ -252,7 +252,7 @@ export async function run() {
 			const memory = args.LongMemory === "1" && !privateMode;
 			const last = request.messages.at(-1);
 			const spokenQuery = last?.role === "user" ? last.parts.filter(p => p.type === "text").map(p => p.text).join(" ").replace(/\s+/g," ").trim() : "";
-			const local = handleMemory(cleanSpeech(spokenQuery.replace(/^siri[,\uff0c\u3001:\uff1a\s]+/i,"")), privateMode && args.LongMemory === "1" ? "paused" : memory);
+			const local = handleMemory(cleanSpeech(spokenQuery.replace(/^siri[,\uff0c\u3001:\uff1a\s]+/i,"")), privateMode && args.LongMemory === "1" ? "paused" : memory, undefined, args.PreviewSpeech === "1");
 			if (local) {
 				const body = buildSiriBody({text:local, summary:"长期记忆", continueUrl:cfg.site || FALLBACK_SITE, session});
 				return finish({response:{status:200,headers:SSE_HEADERS,body}});

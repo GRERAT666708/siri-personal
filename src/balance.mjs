@@ -76,7 +76,7 @@ export function cachedBalance(cfg) {
  * @param {{force?:boolean,timeout?:number}} [options] force 为 true 时忽略缓存；timeout 是请求超时（秒）
  * @returns {Promise<string|undefined>} 如 ¥110.00；这家不支持或查不到时为 undefined
  */
-export async function getBalance(cfg, { force = false, timeout = 5 } = {}) {
+export async function getBalance(cfg, { force = false, timeout = 5, stale = true } = {}) {
 	if (!supportsBalance(cfg) || !cfg.key) return undefined;
 	const source = SOURCES[cfg.provider];
 	const id = balanceId(cfg);
@@ -98,6 +98,6 @@ export async function getBalance(cfg, { force = false, timeout = 5 } = {}) {
 		return text;
 	} catch (error) {
 		log.warn(`查询余额失败：${failureText(error)}`);
-		return cached?.text;
+		return stale ? cached?.text : undefined;
 	}
 }

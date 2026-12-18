@@ -1,4 +1,4 @@
-import { noteStatus, readNotes, saveNotes } from "./memory.mjs";
+import { clearPreview, memoryCommand, noteStatus, readNotes, saveNotes } from "./memory.mjs";
 import { describeAccount } from "./account.mjs";
 import { summarizeDays } from "./usage.mjs";
 import { ARGUMENTS } from "./arguments.mjs";
@@ -200,7 +200,10 @@ function save({ set = {}, remove = [] }) {
 	const { values, errors } = normalizeValues(set);
 	if (errors.length > 0) throw new ApiError(errors.map(item => item.error).join("\n"));
 	if (!Array.isArray(remove) || remove.some(name => !isSettingName(name))) throw new ApiError("要恢复的设置项不对。");
-	saveSettings({ set: values, remove });
+	const next = {...loadArgs(),...values};
+	if (next.DisplayMode === "custom" && !next.DisplayName?.trim()) throw new ApiError("请填写显示名");
+	const current = saveSettings({ set: values, remove });
+	if (current.PrivateMode==="1" || current.LongMemory!=="1" || current.PreviewSpeech!=="1") clearPreview();
 	return buildView();
 }
 
@@ -282,7 +285,11 @@ const ACTIONS = {
 	memory: body => {
 		if (loadArgs().PrivateMode === "1") throw new ApiError("隐私模式下暂停管理记忆");
 		try {
-			return {ok:true, last:noteStatus(), ...(Object.hasOwn(body,"text") ? saveNotes(body.before,body.text) : readNotes())};
+			if (typeof body.try === "string") return {ok:true,result:memoryCommand(body.try,true,undefined,true) || "未识别口令"};
+			const args = loadArgs();
+			const last = noteStatus();
+			if (last && (args.PreviewSpeech!=="1" || args.LongMemory!=="1")) delete last.preview;
+			return {ok:true, last, ...(Object.hasOwn(body,"text") ? saveNotes(body.before,body.text) : readNotes())};
 		} catch (error) {
 			throw new ApiError(error.message);
 		}
@@ -295,6 +302,7 @@ const ACTIONS = {
 	balance,
 	/** 清掉面板里保存的设置，改回用模块参数（自定义服务商没有模块参数可退，保留） */
 	reset: () => {
+		clearPreview();
 		clearSettings({ keepCustom: true });
 		return buildView();
 	},

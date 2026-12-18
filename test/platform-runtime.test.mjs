@@ -478,3 +478,27 @@ test("Shadowrocket：面板启用后，语音写入与面板读回共享存储�
 	assert.match(await say("记住，手机是其他"),/不保存/);
 	assert.equal((await post("memory")).ok,false);
 });
+
+test("转写预览需要主动开启，关闭后清除，测试口令不写入记忆或诊断", async()=>{
+	const env=createShadowrocket();
+	const origin="https://"+OAUTH_HOST;
+	const entry=await run(env,"SiriLLM.web.js",{url:origin+ENTRY_PATH,method:"GET"});
+	const token=new URL(entry.response.headers.Location).searchParams.get("t");
+	const post=async(action,body={})=>JSON.parse((await run(env,"SiriLLM.web.js",{
+		url:origin+PANEL_PATH+"api/"+action,headers:{"x-siri-token":token},body:JSON.stringify(body)
+	})).response.body);
+	const say=text=>run(env,"SiriLLM.request.js",{body:JSON.stringify(siriBody([{type:"text",text}]))});
+	await post("save",{set:{LongMemory:"1",PreviewSpeech:"1"}});
+	await say("记住我的手机用的是示例机");
+	const saved=await post("memory");
+	assert.equal(saved.last.preview,"记住我的手机用的是示例机");
+	assert.equal(saved.text,"手机：示例机");
+	assert.equal((await post("memory",{try:"问千问，记住颜色是蓝色"})).result,"可保存 · 颜色：蓝色");
+	assert.deepEqual(await post("memory"),saved);
+	await post("save",{set:{PreviewSpeech:"0"}});
+	assert.equal((await post("memory")).last.preview,undefined);
+	assert.equal(JSON.parse(env.store.get("SiriPersonalMemory1Status")).preview,undefined);
+	await post("save",{set:{PreviewSpeech:"1"}});
+	await say("记住我的密码是测试");
+	assert.equal((await post("memory")).last.preview,undefined);
+});

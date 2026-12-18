@@ -34,18 +34,23 @@ export function saveNotes(before, text, store = Storage) {
 	return readNotes(store);
 }
 
-// 仅存最后一次识别状态，不存语音原文或关键词。
+// 转写预览仅在用户开启后附在最后一次识别状态里。
 const STATUS = KEY + "Status";
 export function noteStatus(store = Storage) {
 	const last = store.getItem(STATUS);
 	return last && Number.isFinite(last.at) ? last : null;
 }
 
-const command = new RegExp("^(?:Siri[,，、:：\\s]*)?(?:请|麻烦)?(?:帮我|给我|替我)?(?:记住|记一下|记下来|记下|保存到长期记忆)[，,、：:。\\s]*(.*)$","i");
-const phone = new RegExp("^(?:我的|我用的|我使用的)?手机(?:的)?(?:型号|机型)?$");
-const split = new RegExp("^(.+?)(?:是|[，,：:]是?)(.+)$");
+export function clearPreview() {
+	const last = noteStatus();
+	if (last?.preview) Storage.setItem(STATUS,{at:last.at,result:last.result});
+}
 
-export function memoryCommand(query, enabled, store = Storage) {
+const command = new RegExp("^(?:Siri[,，、:：\\s]*)?(?:问千问[，, ]*)?(?:请|麻烦)?(?:帮我|给我|替我)?(?:记住一下|记住|记一下|记下来|记下|保存到长期记忆)[，,、：:。\\s]*(.*)$","i");
+const phone = new RegExp("^(?:我的|我用的|我使用的)?手机(?:的)?(?:型号|机型)?$");
+const split = new RegExp("^(.+?)(?:是|[，,：:]是?|用的是|使用的是)(.+)$");
+
+export function memoryCommand(query, enabled, store = Storage, test = false) {
 	const match = command.exec(query.trim());
 	if (!match) return null;
 	if (enabled === "paused") return "隐私模式下不保存记忆。";
@@ -58,6 +63,10 @@ export function memoryCommand(query, enabled, store = Storage) {
 	if (!key || !value) return "请说完整的关键词和内容。";
 	try {
 		const {text} = readNotes(store);
+		if (test) {
+			parseNotes(text+"\n"+key+"："+value);
+			return "可保存 · "+key+"："+value;
+		}
 		saveNotes(text,text+"\n"+key+"："+value,store);
 		return "已存到本地长期记忆。";
 	} catch (error) {
@@ -65,11 +74,11 @@ export function memoryCommand(query, enabled, store = Storage) {
 	}
 }
 
-export function handleMemory(query, enabled, store = Storage) {
+export function handleMemory(query, enabled, store = Storage, preview = false) {
 	const result = memoryCommand(query,enabled,store);
 	if (enabled === true) {
 		try {
-			store.setItem(STATUS,{at:Date.now(),result:result || "普通对话，未识别为记忆口令"});
+			store.setItem(STATUS,{at:Date.now(),...(preview && !sensitive.test(query) && {preview:query.slice(0,100)}),result:result || "普通对话，未识别为记忆口令"});
 		} catch { /* 诊断写入失败不影响回答 */ }
 	}
 	return result;

@@ -1,14 +1,27 @@
 # Siri Personal
 
-用于 Shadowrocket 的 Siri 大模型控制面板，基于 [SirilLM/siri-llm 1.7.0](https://github.com/SirilLM/siri-llm/tree/23b18610cf9debde62db45addc9675fd23b4b366) 修改。保留上游的会话、模型配置和画图能力，移除账号名改写脚本。v2.1 已移除无效的账号名设置。
+用于 Shadowrocket 的 Siri 大模型控制面板，基于 [SirilLM/siri-llm 1.7.0](https://github.com/SirilLM/siri-llm/tree/23b18610cf9debde62db45addc9675fd23b4b366) 修改。保留上游的会话、模型配置和画图能力，可选修改千问扩展里的账号显示。
 
-## 更新至 v2.2.1
+## 更新至 v2.2.2
 
-小火箭「配置 → 模块 → 更新模块」，确认只开一个 Siri Personal，重连后从「设置 → 千问 → 反馈与申诉」重新进入。顶部应显示 Siri Personal v2.2.1。沿用原来的订阅、密钥和证书。若仍显示旧版，请稍后重试或使用[固定版本](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.2.1/Siri-Personal.sgmodule)。[回退 v2.1.1](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.1.1/Siri-Personal.sgmodule) · [回退 v2.1.0](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.1.0/Siri-Personal.sgmodule) · [回退 v2.0.0](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.0.0/Siri-Personal.sgmodule) 时旧脚本不会执行隐私模式，请谨慎操作。
+小火箭「配置 → 模块 → 更新模块」，确认只开一个 Siri Personal，重连后从「设置 → 千问 → 反馈与申诉」重新进入。顶部应显示 Siri Personal v2.2.2。沿用原来的订阅、密钥和证书。若仍显示旧版，请稍后重试或使用[固定版本](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.2.2/Siri-Personal.sgmodule)。[回退 v2.1.1](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.1.1/Siri-Personal.sgmodule) · [回退 v2.1.0](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.1.0/Siri-Personal.sgmodule) · [回退 v2.0.0](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.0.0/Siri-Personal.sgmodule) 时旧脚本不会执行隐私模式，请谨慎操作。
 
-### v2.2.1 语音记忆排查
+### v2.2.2 账号显示和口令测试
 
-确认概览中已开启长期记忆、关闭隐私模式并保存。唤醒 Siri 说「问千问，记住我的手机是苹果手机」。在「提示词 → 长期记忆 → 管理本地记忆」点「刷新记忆」。只保留最后一次到达模块的 Siri 对话识别时间和结果，不在诊断里存原文。请在追问之前查看。
+打开「接管 → 千问账号显示 → 显示方式」，选择后点「保存」。返回 iOS 设置，退出千问扩展页面再进入，无需退出账号。
+
+- 原账号（默认）保留系统显示。
+- 模型与余额在账号资料刷新时尝试查询余额。查询失败或服务商不支持时仅显示模型。
+- Siri Personal · 服务商跟随当前服务商切换。
+- 自定义可输入最多 40 个 UTF-16 单元的单行名称。
+
+仅在千问账号接口返回可识别的成功响应时替换本机显示的 name，保留 ID 和其他字段，不修改远端账号。iOS 可能缓存旧名称，接口格式改变时会保留原显示。需要撤销本次更新时可使用 [v2.2.1 固定订阅](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.2.1/Siri-Personal.sgmodule)。
+
+「提示词 → 长期记忆 → 管理本地记忆」可以测试口令，仅检查格式和存储限制，不写入记忆，不调用模型。可选的转写预览默认关闭。开启并保存后，本地会额外暂存最近一次到达模块的 Siri 提问开头最多 100 个 UTF-16 单元（已清理部分唤醒词）。敏感词过滤无法覆盖所有隐私信息，请只在排查时打开，排查后关闭并保存。隐私模式暂停预览。
+
+### 语音记忆排查
+
+确认概览中已开启长期记忆、关闭隐私模式并保存。唤醒 Siri 说「问千问，记住我的手机是苹果手机」。在「提示词 → 长期记忆 → 管理本地记忆」点「刷新记忆」。只保留最后一次到达模块的 Siri 对话识别时间和结果，默认不在诊断里存原文。请在追问之前查看。
 
 - 时间未更新时，检查模块版本、Siri 对话接管和长期记忆开关。系统可能没有把这句话发给模块。
 - 显示普通对话时，换用「问千问，记住，手机是苹果手机」。写入成功或失败时会显示具体结果。口令在本地处理，不计入模型请求。
@@ -62,7 +75,7 @@ https://raw.githubusercontent.com/GRERAT666708/siri-personal/main/Siri-Personal.
 4. 新旧版共用小火箭本地设置。核对模型、密钥状态与接管开关。首次使用可选 DeepSeek 和 deepseek-flash，仅启用 Siri 对话，测试连接后保存。只在自己设备上填写 API 密钥。
 5. 唤醒 Siri 说“问千问，为什么海水是咸的”，回到面板刷新记录，检查是否出现新对话、模型和耗时。测试连接成功本身无法证明 Siri 接管成功。
 
-**更新**　在小火箭模块页选择「更新模块」，重新连接并从千问入口刷新。订阅文件随 main 更新，每份订阅引用固定 Git 提交中的三份脚本。如需长期固定版本，请使用指定发布提交下的模块原始地址。
+**更新**　在小火箭模块页选择「更新模块」，重新连接并从千问入口刷新。订阅文件随 main 更新，每份订阅引用固定 Git 提交中的四份脚本。如需长期固定版本，请使用指定发布提交下的模块原始地址。
 
 **回退**　停用本模块，重新启用旧版并重连。设置和缓存共享，禁用模块不会清空它们。
 
@@ -81,7 +94,7 @@ https://raw.githubusercontent.com/GRERAT666708/siri-personal/main/Siri-Personal.
 | 主机 | 用途 |
 | --- | --- |
 | prod-yabuli.qianwen.com | 问答、写作与视觉请求 |
-| oauth2-open.qianwen.com | 面板入口与设置接口 |
+| oauth2-open.qianwen.com | 面板入口、设置接口和账号名称显示 |
 | yabuli-sh-prod.oss-cn-shanghai.aliyuncs.com | 生成图片的访问 |
 
 模型服务商或中转可收到交给它的内容。关闭接管的功能会交回千问。密钥、近期会话及部分图片可能保存在本机小火箭存储中。不要把密钥、证书、导出配置或包含私人信息的截图提交到仓库。远程脚本能够接触请求和配置，请在更新前核对来源。

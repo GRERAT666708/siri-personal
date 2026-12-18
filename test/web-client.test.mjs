@@ -720,7 +720,7 @@ test("放弃：各份提示词的草稿和「自定义」状态都回到由内�
 test("接管：三类请求各一张卡片，默认全开；每张写明识别依据、做什么、打开和关闭会怎样；当前状态那一句高亮", async () => {
 	const panel = await openPanel({ args: GROK });
 	panel.go("接管");
-	assert.deepEqual(panel.titles(), ["视觉智能", "写作工具", "Siri 对话"]);
+	assert.deepEqual(panel.titles(), ["视觉智能", "写作工具", "Siri 对话", "千问账号显示"]);
 	assert.match(panel.app.querySelector(".intro").textContent, /这里决定哪些请求交给你的模型。.*User-Agent.*默认全部打开，改完要点「保存」。/);
 	for (const item of describeFeatures({}).filter(x => x.id !== "account")) {
 		assert.equal(panel.isOn(item.name), true, item.name);
@@ -1028,4 +1028,21 @@ test("记忆面板主动读取、确认保存、关闭和重新打开",async()=>
 	assert.equal(field(),null);
 	await click("管理本地记忆");
 	assert.equal(field().value,"颜色：蓝色");
+});
+
+test("接管页选择自定义名称，保存后可恢复原账号",async()=>{
+	const panel=await openPanel({args:GROK});
+	panel.go("接管");
+	const select=()=>panel.select("千问账号显示","显示方式");
+	assert.equal(select().value,"original");
+	panel.choose(select(),"custom");
+	panel.type(panel.input("千问账号显示","显示名"),"测试名称");
+	panel.button("保存").click();
+	await panel.settle();
+	assert.equal(readSettings().DisplayName,"测试名称");
+	assert.equal(readSettings().DisplayMode,"custom");
+	panel.choose(select(),"original");
+	panel.button("保存").click();
+	await panel.settle();
+	assert.equal(readSettings().DisplayMode,"original");
 });
