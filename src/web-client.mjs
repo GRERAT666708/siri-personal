@@ -21,23 +21,18 @@ export function client(boot) {
 	const app = document.getElementById("app");
 	const layer = document.getElementById("layer");
 	const tool = boot.app || "Surge";
-	/** 面板之外的另一份配置：Surge 的模块参数、Loon 的插件参数、Stash 的覆写参数；Quantumult X 和 Shadowrocket 没有，退回内置默认值 */
 	const source = {
 		Surge: { name: "模块参数", reset: "改用 Surge 模块参数里填的值" },
 		Loon: { name: "插件参数", reset: "改用 Loon 插件参数里填的值" },
 		Stash: { name: "覆写参数", reset: "改用 Stash 覆写参数里填的值" },
 	}[tool] || { name: "默认值", reset: "恢复成默认值" };
 
-	/** 服务端的最新数据（设置、服务商清单、接管项、统计、请求记录、运行状态） */
 	let view = null;
-	/** 改过但还没保存的项：名称 → 文字。密钥项为空字符串表示「要清除」 */
 	let draft = {};
 	let saving = false;
 	let toastTimer = 0;
-	/** 只属于界面的临时状态 */
 	const ui = { page: "overview", open: {}, promptMode: {}, testText: "", testResult: null, testBusy: false, drawText: "", drawResult: null, drawBusy: false, balanceBusy: false, sheet: null };
 
-	/** 要当成元素属性（而不是网页标签属性）来设置的几项，它们的当前值和用户的操作有关 */
 	const LIVE = new Set(["value", "disabled", "selected"]);
 
 	/**
@@ -60,7 +55,6 @@ export function client(boot) {
 		return node;
 	};
 
-	/** 生成一个 SVG 元素（图标、进度条）。页面的内容安全策略不让写 style 属性，所以样式都靠 class 和 SVG 自己的属性 */
 	const svg = (tag, attrs, ...kids) => {
 		const node = document.createElementNS(SVG_NS, tag);
 		for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, String(value));
@@ -72,11 +66,9 @@ export function client(boot) {
 
 	const ICONS = boot.icons;
 
-	/** 画一个图标。size 是边长（像素） */
 	const icon = (name, size) =>
 		svg("svg", { viewBox: "0 0 24 24", width: size || 20, height: size || 20, fill: "none", stroke: "currentColor", "stroke-width": 1.8, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", class: "ic" }, ...(ICONS?.[name] ?? []).map(([tag, attrs]) => svg(tag, attrs)));
 
-	/** 细长的进度条：宽度写成百分比，放在 SVG 的属性里 */
 	const meter = (percent, tone) =>
 		svg("svg", { width: "100%", height: 4, class: "meter", role: "img", "aria-label": "成功率 " + percent + "%" }, svg("rect", { class: "track", width: "100%", height: 4, rx: 2 }), svg("rect", { class: "fill " + tone, width: percent + "%", height: 4, rx: 2 }));
 
@@ -115,13 +107,11 @@ export function client(boot) {
 	const fieldName = (id, field) => "Custom_" + id + "_" + field;
 	const idsOf = read => read("CustomIds").split(",").filter(Boolean);
 	const formatInfo = id => view.formats.find(item => item.id === id) || view.formats[0];
-	/** 一份自定义服务商，整理成和内置服务商差不多的样子（read 决定读草稿 val 还是读已保存的 saved）。OpenAI 兼容和 Responses 格式的能画图 */
 	const customItem = (id, read) => {
 		const format = read(fieldName(id, "Format")) || "openai";
 		return { id: "custom:" + id, cid: id, custom: true, label: read(fieldName(id, "Name")) || "未命名服务商", arg: "Custom_" + id + "_", model: "", format, image: format === "openai" || format === "responses" ? { model: "" } : null };
 	};
 	const providers = read => [...view.providers, ...idsOf(read).map(id => customItem(id, read))];
-	/** Provider 还指着一份已经删掉的自定义服务商 */
 	const missingItem = raw => ({ id: raw, label: "已删除的服务商", arg: "Missing_", model: "", missing: true, image: null });
 	const pickProvider = (read, name) => providers(read).find(item => item.id === read(name)) || (read(name).startsWith("custom:") ? missingItem(read(name)) : null);
 	const provider = () => pickProvider(val, "Provider") || view.providers[0];
@@ -129,10 +119,8 @@ export function client(boot) {
 	const imageProvider = () => providers(val).find(item => item.id === val("ImageProvider")) || null;
 	const keyName = item => item.arg + "Key";
 	const modelName = item => item.arg + "Model";
-	/** 密钥可以不填：自己搭的中转、自定义服务商 */
 	const keyOptional = item => item.relay || item.custom;
 	const seconds = ms => (ms / 1000).toFixed(1) + " 秒";
-	/** 这一项接管现在是不是打开（含还没保存的修改） */
 	const featureOn = item => val(item.arg) !== "0";
 	const featureName = id => view.features.find(item => item.id === id)?.name || id;
 
@@ -194,20 +182,15 @@ export function client(boot) {
 	};
 	const linkButton = (text, onclick) => h("button", { type: "button", class: "link", onclick }, text);
 
-	/** 按钮。primary 是主要操作（实心），danger 是危险操作（红色），small 是小号；加载转圈时附加 iconic 类让文字保持正中不跳动 */
 	const button = ({ text, onclick, primary, danger, small, disabled, busy }) =>
 		h("button", { type: "button", class: "btn" + (primary ? " primary" : "") + (danger ? " danger" : "") + (small ? " small" : "") + (busy ? " iconic" : ""), disabled: Boolean(disabled || busy), onclick }, busy ? h("span", { class: "spin" }) : null, text);
 
-	/** 一行按钮 */
 	const actionRow = (...buttons) => h("div", { class: "row actions" }, ...buttons);
 
-	/** 卡片：标题 + 说明 + 右上角的操作；后面是任意内容 */
 	const card = ({ title, hint, action }, ...body) => h("section", { class: "card" }, title ? h("div", { class: "card-head" }, grow(h("h2", {}, title), hint ? h("p", { class: "hint" }, hint) : null), action || null) : null, ...body);
 
-	/** 卡片 + 一组行 + 底部说明 */
 	const group = (title, rows, footer, hint) => card({ title, hint }, list(rows), footer ? foot(footer) : null);
 
-	/** 一行输入框：左边是名称，右边填内容 */
 	const textRow = ({ title, name, placeholder, numeric, after, onedit }) => {
 		const input = h("input", {
 			type: "text",
@@ -354,6 +337,13 @@ export function client(boot) {
 		}));
 	const routingOn = read => read("AutoRoute")==="1" && read("RouteProvider")===read("Provider");
 	const shortcutCard = () => {
+		const pair = async revoke => {
+			if (!window.confirm(revoke?"停用智能安排？":"生成新配对码？旧码将失效。")) return;
+			const r=await api("pair",{revoke});
+			if (!r.ok) return toast(r.error,"bad");
+			if (r.code) window.prompt("复制到智能安排，请勿分享",r.code);
+			else toast("已撤销");
+		};
 		const name = h("input",{type:"text",value:"Siri 收件箱","aria-label":"快捷指令名称",autocomplete:"off"});
 		const input = h("textarea",{rows:4,placeholder:"输入文字，或读取最近一次 Siri 回答","aria-label":"发送内容"});
 		const load = async () => {
@@ -375,6 +365,7 @@ export function client(boot) {
 				location.href="shortcuts://run-shortcut?name="+encodeURIComponent(target)+"&input=text&text="+encodeURIComponent(text);
 		};
 		return card({title:"快捷指令",action:h("a",{href:"https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.4.0/shortcuts/Siri%20%E6%94%B6%E4%BB%B6%E7%AE%B1.shortcut",class:"link",rel:"noreferrer",referrerpolicy:"no-referrer"},"下载指令"),hint:"文字可存为备忘录、提醒或日程。文字通过 URL 传递，请勿填写敏感信息。"},
+			row(h("a",{class:"link",rel:"noreferrer",href:"https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.5.0/shortcuts/%E6%99%BA%E8%83%BD%E5%AE%89%E6%8E%92.shortcut"},"下载智能安排"),linkButton("生成配对码",()=>pair(false)),linkButton("撤销",()=>pair(true))),
 			row(label("指令名称"),grow(name)),row(grow(input)),
 			row(val("PrivateMode")==="1" ? null : linkButton("读取最近回答",load),linkButton("清空",()=>input.value="")),
 			actionRow(typeof navigator!=="undefined" && navigator.share ? button({text:"系统分享",onclick:share}) : null,button({text:"确认运行",primary:true,onclick:run})));

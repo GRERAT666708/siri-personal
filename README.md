@@ -2,6 +2,17 @@
 
 用于 Shadowrocket 的 Siri 大模型控制面板，基于 [SirilLM/siri-llm 1.7.0](https://github.com/SirilLM/siri-llm/tree/23b18610cf9debde62db45addc9675fd23b4b366) 修改。保留上游的会话、模型配置和画图能力，可选修改千问扩展里的账号显示。
 
+## v2.5.0 智能安排
+
+1. 更新小火箭模块并重连。保持 Siri Personal 使用 DeepSeek。打开「概览 → 运行 → 快捷指令」，点「生成配对码」并复制。重新生成会使旧码失效。
+2. 在 iPhone Safari [下载已签名的智能安排](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.5.0/shortcuts/%E6%99%BA%E8%83%BD%E5%AE%89%E6%8E%92.shortcut)，打开并添加。按提示粘贴配对码，若未出现提示，编辑第一步「文本」填入。请勿填写 API 密钥。保留名称「智能安排」。
+3. 首次在快捷指令 App 点「智能安排」，按需允许访问 siri-personal.invalid 和系统应用。之后可说「嘿 Siri，智能安排」，听到提问后说「明天下午三点提醒我取快递」或「下周一上午十点安排一个两小时的会议」。核对标题、日期和时间再确认。首次测试可点取消，确认系统没有新增记录。
+4. 每次只处理一件有明确时间的事项。按设备当地时间解析，日程未说时长时默认一小时并标注。模型可能理解错误。若提示找不到主机或连接失败，检查小火箭、模块版本和 HTTPS 解密。不要把地址改成公网服务。旧版「Siri 收件箱」仍可独立使用。
+
+面板「撤销」会停用已配对的智能安排。配对码能授权本机调用解析接口，保存在快捷指令和小火箭中，可能随快捷指令同步，请勿分享填好配对码的副本。输入文本和本机时间会发给 DeepSeek，按 API 计费，不使用对话历史、长期记忆或联网搜索，不计入面板用量。模块不会自行写入日历或提醒事项。
+
+[回退 v2.4.0](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.4.0/Siri-Personal.sgmodule)
+
 ## v2.4.0 快捷指令
 
 先更新小火箭模块并重连，再用 Safari [下载已签名的 Siri 收件箱](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.4.0/shortcuts/Siri%20%E6%94%B6%E4%BB%B6%E7%AE%B1.shortcut)，打开下载文件并添加，保留原名。[回退 v2.3.0](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.3.0/Siri-Personal.sgmodule)
@@ -13,9 +24,9 @@
 - 点「确认运行」核对指令名和正文。确认后通过 [Apple URL 方案](https://support.apple.com/guide/shortcuts/apd624386f42/ios) 传递最多 2000 个 UTF-16 单元。目标指令可能立即执行，只使用可信指令。不要传递密钥或敏感信息。
 - 「Siri 收件箱」提供三个选项。备忘录保存全文。提醒事项询问标题，确认后添加无定时提醒。日历事件询问标题和起止时间，请核对后保存。提醒和日历的备注均使用传入的正文。首次运行按需授权。仓库 shortcuts 目录附有 plist 源文件。面板打开快捷指令后无法判断是否保存成功。
 
-## 更新至 v2.4.0
+## 更新至 v2.5.0
 
-小火箭「配置 → 模块 → 更新模块」，确认只开一个 Siri Personal，重连后从「设置 → 千问 → 反馈与申诉」重新进入。顶部应显示 Siri Personal v2.4.0。沿用原来的订阅、密钥和证书。若仍显示旧版，请稍后重试或使用[固定版本](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.4.0/Siri-Personal.sgmodule)。[回退 v2.1.1](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.1.1/Siri-Personal.sgmodule) · [回退 v2.1.0](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.1.0/Siri-Personal.sgmodule) · [回退 v2.0.0](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.0.0/Siri-Personal.sgmodule) 时旧脚本不会执行隐私模式，请谨慎操作。
+小火箭「配置 → 模块 → 更新模块」，确认只开一个 Siri Personal，重连后从「设置 → 千问 → 反馈与申诉」重新进入。顶部应显示 Siri Personal v2.5.0。沿用原来的订阅、密钥和证书。若仍显示旧版，请稍后重试或使用[固定版本](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.5.0/Siri-Personal.sgmodule)。[回退 v2.1.1](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.1.1/Siri-Personal.sgmodule) · [回退 v2.1.0](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.1.0/Siri-Personal.sgmodule) · [回退 v2.0.0](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.0.0/Siri-Personal.sgmodule) 时旧脚本不会执行隐私模式，请谨慎操作。
 
 ### v2.3 自动调度与概览
 
@@ -98,7 +109,7 @@ https://raw.githubusercontent.com/GRERAT666708/siri-personal/main/Siri-Personal.
 4. 新旧版共用小火箭本地设置。核对模型、密钥状态与接管开关。首次使用可选 DeepSeek 和 deepseek-flash，仅启用 Siri 对话，测试连接后保存。只在自己设备上填写 API 密钥。
 5. 唤醒 Siri 说“问千问，为什么海水是咸的”，回到面板刷新记录，检查是否出现新对话、模型和耗时。测试连接成功本身无法证明 Siri 接管成功。
 
-**更新**　在小火箭模块页选择「更新模块」，重新连接并从千问入口刷新。订阅文件随 main 更新，每份订阅引用固定 Git 提交中的四份脚本。如需长期固定版本，请使用指定发布提交下的模块原始地址。
+**更新**　在小火箭模块页选择「更新模块」，重新连接并从千问入口刷新。订阅文件随 main 更新，每份订阅引用固定 Git 提交中的五份脚本。如需长期固定版本，请使用指定发布提交下的模块原始地址。
 
 **回退**　停用本模块，重新启用旧版并重连。设置和缓存共享，禁用模块不会清空它们。
 
@@ -112,10 +123,11 @@ https://raw.githubusercontent.com/GRERAT666708/siri-personal/main/Siri-Personal.
 
 ## 数据范围
 
-模块追加以下三个 HTTPS 解密主机，解密按主机生效，范围大于脚本匹配路径。请检查当前配置的其他解密规则。
+模块追加以下四个 HTTPS 解密主机，解密按主机生效，范围大于脚本匹配路径。请检查当前配置的其他解密规则。
 
 | 主机 | 用途 |
 | --- | --- |
+| siri-personal.invalid | 智能安排本地解析入口，仅匹配 /plan |
 | prod-yabuli.qianwen.com | 问答、写作与视觉请求 |
 | oauth2-open.qianwen.com | 面板入口、设置接口和账号名称显示 |
 | yabuli-sh-prod.oss-cn-shanghai.aliyuncs.com | 生成图片的访问 |

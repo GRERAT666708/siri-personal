@@ -1,4 +1,6 @@
 import { clearPreview, memoryCommand, noteStatus, readNotes, saveNotes } from "./memory.mjs";
+import { Storage } from "./deps.mjs";
+import { randomToken } from "./web-auth.mjs";
 import { latestAnswer } from "./session.mjs";
 import { routeChat } from "./routing.mjs";
 import { describeAccount } from "./account.mjs";
@@ -290,6 +292,11 @@ async function balance() {
 }
 
 const ACTIONS = {
+	pair: ({revoke}) => {
+		const code = revoke ? "" : randomToken();
+		if (Storage.setItem("SiriPersonalPair",code)===false) throw new ApiError("保存配对码失败");
+		return {ok:true,code};
+	},
 	answer: () => {
 		const args = loadArgs();
 		if (args.PrivateMode === "1") throw new ApiError("隐私模式下无法读取回答");
@@ -318,6 +325,7 @@ const ACTIONS = {
 	/** 清掉面板里保存的设置，改回用模块参数（自定义服务商没有模块参数可退，保留） */
 	reset: () => {
 		clearPreview();
+		Storage.setItem("SiriPersonalPair","");
 		clearSettings({ keepCustom: true });
 		return buildView();
 	},
