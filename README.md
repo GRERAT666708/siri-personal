@@ -2,9 +2,20 @@
 
 用于 Shadowrocket 的 Siri 大模型控制面板，基于 [SirilLM/siri-llm 1.7.0](https://github.com/SirilLM/siri-llm/tree/23b18610cf9debde62db45addc9675fd23b4b366) 修改。保留上游的会话、模型配置和画图能力，可选修改千问扩展里的账号显示。
 
-## 更新至 v2.3.0
+## v2.4.0 快捷指令
 
-小火箭「配置 → 模块 → 更新模块」，确认只开一个 Siri Personal，重连后从「设置 → 千问 → 反馈与申诉」重新进入。顶部应显示 Siri Personal v2.3.0。沿用原来的订阅、密钥和证书。若仍显示旧版，请稍后重试或使用[固定版本](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.3.0/Siri-Personal.sgmodule)。[回退 v2.1.1](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.1.1/Siri-Personal.sgmodule) · [回退 v2.1.0](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.1.0/Siri-Personal.sgmodule) · [回退 v2.0.0](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.0.0/Siri-Personal.sgmodule) 时旧脚本不会执行隐私模式，请谨慎操作。
+先更新小火箭模块并重连，再用 Safari [下载已签名的 Siri 收件箱](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.4.0/shortcuts/Siri%20%E6%94%B6%E4%BB%B6%E7%AE%B1.shortcut)，打开下载文件并添加，保留原名。[回退 v2.3.0](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.3.0/Siri-Personal.sgmodule)
+
+「概览 → 运行 → 快捷指令」可手动输入，或点「读取最近回答」取回升级后仍在上下文有效期内的最近一条 Siri 对话回答。隐私模式下无法读取。切换页面会丢弃编辑内容。不会额外存储回答或调用模型。
+
+- 点「系统分享」可选择备忘录或提醒事项等已启用的分享目标，在系统页面确认保存。仅在浏览器支持时显示。
+- 使用自己的快捷指令时，填写已安装的准确名称，在指令中用「快捷指令输入」接收文本。例如用「添加新日程」将输入作为标题，开始和结束时间选「每次询问」，打开创建时显示编辑页面的选项。
+- 点「确认运行」核对指令名和正文。确认后通过 [Apple URL 方案](https://support.apple.com/guide/shortcuts/apd624386f42/ios) 传递最多 2000 个 UTF-16 单元。目标指令可能立即执行，只使用可信指令。不要传递密钥或敏感信息。
+- 「Siri 收件箱」提供三个选项。备忘录保存全文。提醒事项询问标题，确认后添加无定时提醒。日历事件询问标题和起止时间，请核对后保存。提醒和日历的备注均使用传入的正文。首次运行按需授权。仓库 shortcuts 目录附有 plist 源文件。面板打开快捷指令后无法判断是否保存成功。
+
+## 更新至 v2.4.0
+
+小火箭「配置 → 模块 → 更新模块」，确认只开一个 Siri Personal，重连后从「设置 → 千问 → 反馈与申诉」重新进入。顶部应显示 Siri Personal v2.4.0。沿用原来的订阅、密钥和证书。若仍显示旧版，请稍后重试或使用[固定版本](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.4.0/Siri-Personal.sgmodule)。[回退 v2.1.1](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.1.1/Siri-Personal.sgmodule) · [回退 v2.1.0](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.1.0/Siri-Personal.sgmodule) · [回退 v2.0.0](https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.0.0/Siri-Personal.sgmodule) 时旧脚本不会执行隐私模式，请谨慎操作。
 
 ### v2.3 自动调度与概览
 

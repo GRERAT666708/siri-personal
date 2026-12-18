@@ -295,7 +295,7 @@ export async function run() {
 		if (outcome.ok && ttl > 0) {
 			// 模型看不见照片就不存：存了也用不上，还占着本地存储
 			const talk = cfg.vision ? messages : stripImages(messages, IMAGE_GONE);
-			rememberConversation(session.id, [...talk, { role: "assistant", parts: [{ type: "text", text: outcome.text }] }], Date.now(), ttl);
+			rememberConversation(session.id, [...talk, { role: "assistant", parts: [{ type: "text", text: outcome.text }] }], Date.now(), ttl, feature);
 		}
 
 		const continueUrl = cfg.site || FALLBACK_SITE;

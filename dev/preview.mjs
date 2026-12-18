@@ -20,5 +20,5 @@ const data = buildView();
 Object.assign(data.values, {AutoRoute:"1",RouteProvider:"deepseek",DeepModel:"deepseek-v4-pro"});
 data.version = JSON.parse(readFileSync("package.json","utf8")).version;
 data.status.balance = "模拟数据";
-const preview = '<script>window.fetch=async url=>({status:200,json:async()=>url==="api/state"?'+JSON.stringify(data).replaceAll("<","\\u003c")+':{ok:false,error:"离线预览，不能保存设置或连接服务商"}})</script>';
+const preview = '<script>window.fetch=async url=>({status:200,json:async()=>url==="api/state"?'+JSON.stringify(data).replaceAll("<","\\u003c")+':url==="api/answer"?{ok:true,text:"明天下午三点，带上项目资料参加会议。"}:{ok:false,error:"离线预览，不能保存设置或连接服务商"}})</script>';
 writeFileSync("../Siri-Personal-preview.html",renderPanelPage({token:"deed",nonce:"demo"}).replace("<body>",()=>"<body>"+preview));

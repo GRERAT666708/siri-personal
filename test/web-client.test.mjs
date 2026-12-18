@@ -44,7 +44,7 @@ test("启动：先取一次状态（带令牌、不带 cookie），画出概览�
 	const panel = await openPanel({ args: { ...RELAY, RelayKey: secret } });
 	assert.deepEqual(panel.tabNames(), ["概览", "模型", "提示词", "接管", "设置"]);
 	assert.equal(panel.page(), "概览");
-	assert.deepEqual(panel.titles(), ["用量与费用", "对话偏好", "Siri 直问实验", "最近请求", "数据", "接管状态"]);
+	assert.deepEqual(panel.titles(), ["快捷指令", "用量与费用", "对话偏好", "Siri 直问实验", "最近请求", "数据", "接管状态"]);
 	assert.equal(panel.app.querySelector("h1").textContent, "概览");
 	assert.equal(panel.calls.length, 1, "中转查不了余额，只发一次请求");
 	assert.deepEqual(panel.calls[0], { action: "state", url: "api/state", body: {}, headers: { "Content-Type": "application/json", "X-Siri-Token": "abc123" }, method: "POST", credentials: "omit" });

@@ -1,4 +1,5 @@
 import { clearPreview, memoryCommand, noteStatus, readNotes, saveNotes } from "./memory.mjs";
+import { latestAnswer } from "./session.mjs";
 import { routeChat } from "./routing.mjs";
 import { describeAccount } from "./account.mjs";
 import { summarizeDays } from "./usage.mjs";
@@ -289,6 +290,13 @@ async function balance() {
 }
 
 const ACTIONS = {
+	answer: () => {
+		const args = loadArgs();
+		if (args.PrivateMode === "1") throw new ApiError("隐私模式下无法读取回答");
+		const text = latestAnswer(Number(args.MemoryMinutes || "60") * 60000);
+		if (!text) throw new ApiError("暂无有效回答。请在新版中提问并开启上下文，或手动输入。");
+		return {ok:true,text};
+	},
 	memory: body => {
 		if (loadArgs().PrivateMode === "1") throw new ApiError("隐私模式下暂停管理记忆");
 		try {

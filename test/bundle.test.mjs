@@ -235,7 +235,7 @@ test("设置面板（打包后）：入口直接跳到面板页；页面脚本�
 	};
 	const panel = await openPanel({ args, runner: env => runPage(script, env), transport });
 	assert.deepEqual(panel.tabNames(), ["概览", "模型", "提示词", "接管", "设置"]);
-	assert.deepEqual(panel.titles(), ["用量与费用", "对话偏好", "Siri 直问实验", "最近请求", "数据", "接管状态"]);
+	assert.deepEqual(panel.titles(), ["快捷指令", "用量与费用", "对话偏好", "Siri 直问实验", "最近请求", "数据", "接管状态"]);
 	assert.ok(panel.calls.every(call => call.headers["X-Siri-Token"] === token), "页面脚本用的是入口跳转地址里的令牌");
 	assert.equal(panel.input("对话模型", "密钥").attrs.placeholder, "已填写 bund…-key");
 

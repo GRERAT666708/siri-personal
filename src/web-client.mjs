@@ -343,7 +343,7 @@ export function client(boot) {
 	};
 
 	const dashboardSections = [
-		["home","运行",["hero","activity"]],
+		["home","运行",["hero","handoff","activity"]],
 		["logs","记录",["history","lab","stats"]],
 		["options","偏好",["personal","takeover"]]
 	];
@@ -353,6 +353,32 @@ export function client(boot) {
 			renderPage();
 		}));
 	const routingOn = read => read("AutoRoute")==="1" && read("RouteProvider")===read("Provider");
+	const shortcutCard = () => {
+		const name = h("input",{type:"text",value:"Siri 收件箱","aria-label":"快捷指令名称",autocomplete:"off"});
+		const input = h("textarea",{rows:4,placeholder:"输入文字，或读取最近一次 Siri 回答","aria-label":"发送内容"});
+		const load = async () => {
+			const result = await api("answer");
+			if (!result.ok) return toast(result.error,"bad");
+			if (!input.value || window.confirm("覆盖已编辑的内容？")) input.value=result.text;
+		};
+		const share = async () => {
+			const text = input.value.trim();
+			if (!text) return toast("请先输入内容","bad");
+			try { await navigator.share({text}); }
+			catch (e) { if (e.name!=="AbortError") toast("无法打开系统分享","bad"); }
+		};
+		const run = () => {
+			const text = input.value.trim(), target = name.value.trim();
+			if (!text || !target) return toast("请填写名称和内容","bad");
+			if (text.length>2000 || target.length>80) return toast("请将正文缩短至 2000 字以内，名称不超过 80 字","bad");
+			if (window.confirm("将以下文字交给「"+target+"」运行？仅使用可信指令。\n\n"+text))
+				location.href="shortcuts://run-shortcut?name="+encodeURIComponent(target)+"&input=text&text="+encodeURIComponent(text);
+		};
+		return card({title:"快捷指令",action:h("a",{href:"https://raw.githubusercontent.com/GRERAT666708/siri-personal/v2.4.0/shortcuts/Siri%20%E6%94%B6%E4%BB%B6%E7%AE%B1.shortcut",class:"link",rel:"noreferrer",referrerpolicy:"no-referrer"},"下载指令"),hint:"文字可存为备忘录、提醒或日程。文字通过 URL 传递，请勿填写敏感信息。"},
+			row(label("指令名称"),grow(name)),row(grow(input)),
+			row(val("PrivateMode")==="1" ? null : linkButton("读取最近回答",load),linkButton("清空",()=>input.value="")),
+			actionRow(typeof navigator!=="undefined" && navigator.share ? button({text:"系统分享",onclick:share}) : null,button({text:"确认运行",primary:true,onclick:run})));
+	};
 	const heroCard = () => {
 		const { config, status } = view;
 		const item = savedProvider();
@@ -407,7 +433,7 @@ export function client(boot) {
 		const toggle = (title, name, hint) => row(grow(label(title), hint && h("p",{class:"hint"},hint)),
 			switchControl(val(name) === "1", title, next => {
 				edit(name, next ? "1" : "0");
-				if (name === "PrivateMode") { notes = null; renderOne("memory"); }
+				if (name === "PrivateMode") { notes = null; renderOne("memory"); renderOne("handoff"); }
 				renderOne("personal");
 			}));
 		return card({title:"对话偏好", hint:"保存后生效，保留原有提示词"},
@@ -981,14 +1007,14 @@ export function client(boot) {
 		val("DisplayMode")==="custom" && textRow({title:"显示名",name:"DisplayName",placeholder:"最多 40 字"})
 	],"保存后重新进入千问扩展。余额查询失败仅显示模型。");
 	const PAGES = [
-		{ id: "overview", label: "概览", glyph: "home", cards: ["hero", "activity", "personal", "lab", "history", "stats", "takeover"] },
+		{ id: "overview", label: "概览", glyph: "home", cards: ["hero", "handoff", "activity", "personal", "lab", "history", "stats", "takeover"] },
 		{ id: "models", label: "模型", glyph: "cpu", cards: ["model", "routing", "search", "test", "image"] },
 		{ id: "prompts", label: "提示词", glyph: "text", cards: ["memory", "prompt:SystemPrompt", "prompt:ComposePrompt", "prompt:VisionPrompt"] },
 		{ id: "features", label: "接管", glyph: "toggle", cards: ["intro", "feature:vision", "feature:compose", "feature:chat","display"] },
 		{ id: "settings", label: "设置", glyph: "sliders", cards: ["look", "general", "maintenance", "about"] },
 	];
 
-	const BUILDERS = { routing:routingCard, display:displayCard, memory:memoryCard, hero: heroCard, personal:personalCard, activity:activityCard, lab: labCard, stats: statsCard, takeover: takeoverCard, history: historyCard, model: modelCard, search: searchCard, test: testCard, image: imageCard, intro: introCard, look: lookCard, general: generalCard, maintenance: maintenanceCard, about: aboutCard };
+	const BUILDERS = { handoff:shortcutCard, routing:routingCard, display:displayCard, memory:memoryCard, hero: heroCard, personal:personalCard, activity:activityCard, lab: labCard, stats: statsCard, takeover: takeoverCard, history: historyCard, model: modelCard, search: searchCard, test: testCard, image: imageCard, intro: introCard, look: lookCard, general: generalCard, maintenance: maintenanceCard, about: aboutCard };
 
 	/** 按 id 生成一张卡片 */
 	const build = id => {

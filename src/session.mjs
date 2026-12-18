@@ -68,11 +68,11 @@ export function recallConversation(id, now = Date.now(), ttl = KEEP_MS) {
  * @param {number} [now] 现在的时间（毫秒），供测试注入
  * @returns {boolean} 是否存成功
  */
-export function rememberConversation(id, messages, now = Date.now(), ttl = KEEP_MS) {
+export function rememberConversation(id, messages, now = Date.now(), ttl = KEEP_MS, feature) {
 	try {
 		const kept = fit(messages);
 		const others = Object.entries(readSessions()).filter(([key, entry]) => key !== id && now - entry?.t < ttl && Array.isArray(entry.messages));
-		if (kept.length) others.push([id, { t: now, messages: kept }]);
+		if (kept.length) others.push([id, { t: now, messages: kept, ...(feature && { feature }) }]);
 		const entries = others.slice(-KEEP_SESSIONS);
 		try {
 			save(thinPhotos(entries, KEEP_PHOTO_CHARS));
@@ -85,4 +85,14 @@ export function rememberConversation(id, messages, now = Date.now(), ttl = KEEP_
 		log.warn(`没能存下这段对话，追问时模型会看不到前文：${error?.message ?? error}`);
 		return false;
 	}
+}
+
+/** 仅按需导出当前有效的 Siri 文字回答，不回退到其他功能或旧版未分类的会话。 */
+export function latestAnswer(ttl, now = Date.now()) {
+	const entry = Object.values(readSessions())
+		.filter(item => item?.feature === "chat" && Number.isFinite(item.t) && item.t <= now && now - item.t < ttl)
+		.sort((a,b) => b.t - a.t)[0];
+	const last = Array.isArray(entry?.messages) && entry.messages[entry.messages.length - 1];
+	if (last?.role !== "assistant" || !Array.isArray(last.parts)) return "";
+	return last.parts.filter(p => p?.type === "text" && typeof p.text === "string").map(p => p.text).join("\n").trim();
 }
